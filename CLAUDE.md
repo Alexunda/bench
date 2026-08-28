@@ -220,38 +220,82 @@ one new file — that is the acceptance test for Phase 3._
 
 ## Status
 
-**Phase 0 complete** (2026-08-28).
+**Phase 1 complete** (2026-08-28). Phase 0 complete (2026-08-28).
 
-**Exists now:** pnpm workspace with `@bench/core` and `@bench/web`. TypeScript strict
-(plus `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitReturns`),
-ESLint flat config with type-aware rules, Prettier, Vitest in both packages, Tailwind v4
-with the token contract, the core-purity guardrail, CI workflow, README, DESIGN stub and
-ADRs 0001–0003. One placeholder component and two trivial tests. **No domain code.**
+**Exists now:** the Phase 0 workspace, plus the whole numeric foundation in
+`packages/core`. No UI beyond the Phase 0 placeholder, no relations, no solver.
 
-Verified locally: `pnpm dev` (serves on :5173), `pnpm lint`, `pnpm typecheck`, `pnpm test`
-(2 passing), `pnpm build`, `pnpm check:core-purity`, and a plain-Node import of built core.
+```
+packages/core/src/
+├── quantity/
+│   ├── dimension.ts    exponent vectors over [mass, length, time, current, temperature]
+│   ├── units.ts        V A Ω W F H Hz s C K °C + ratio; canonical + derived unit lookup
+│   ├── quantity.ts     the Quantity type, SI base conversion
+│   ├── errors.ts       DimensionError, OffsetUnitError
+│   ├── arithmetic.ts   multiply divide add subtract scale power convert quantitiesClose
+│   ├── prefixes.ts     SI prefix tables, shared by parser and formatter
+│   ├── parse.ts        engineering-notation input
+│   └── format.ts       engineering-notation output
+├── eseries/
+│   ├── series.ts       E6-E192 tables
+│   ├── lookup.ts       nearest standard value, signed error
+│   └── combinations.ts two-resistor search, suggestStandardValue
+└── test-support/close.ts   relative comparison helper (excluded from coverage)
+```
+
+**257 tests, all table-driven. Coverage 99.65% statements / 97.92% branches / 100%
+functions**, against a 95% threshold now enforced in `vitest.config.ts` — a coverage
+regression fails the build, it is not merely reported.
 
 **In progress:** nothing.
 
-**Next: Phase 1 — units, numbers and standard values**, entirely in `packages/core`, no UI.
-`Quantity` and the unit system (V, A, Ω, W, F, H, Hz, s, C, °C, ratios); the engineering
-parser (`4k7`, `2u2`, `220n`, `1M5`, `3.3k`, `10 mA`, `1e-3`, `1R2`, `47R`, comma decimals);
-the engineering-notation formatter; dimension-checked multiply/divide/add so `V / A` yields Ω
-and `V + A` throws; and the E-series module (E6–E192, nearest above/below/closest, error
-percentage, two-resistor series/parallel search).
+### Conventions Phase 1 established
 
-Done when coverage on core is above 95%, tests are table-driven, and the parser table covers
-malformed input, negatives, zero, very large and very small magnitudes, and unit-less input.
-The kickoff asks for the **test table to be shown and approved before implementing**.
+- **Dimensional analysis, not a pairing table.** `V / A` yields Ω because the exponent
+  vectors subtract. Adding a unit does not mean adding N² conversion entries.
+- **Prefixes are not part of a unit.** `4k7` is `{ value: 4700, unit: OHM }`. The formatter
+  re-derives the prefix. There is no "kilohm".
+- **Intermediates get derived units.** `power(I, 2)` yields `A^2`, which is not an error —
+  `I²R` has to pass through it. `resolveUnit()` falls back to a synthesised unit.
+- **User input returns a result; program bugs throw.** See ADR 0006.
+- **`messageKey` on every parse error**, so the no-hardcoded-strings rule holds before any
+  locale file exists.
+- Tests use `expectClose` (relative), never `toBeCloseTo` (absolute), because assertions
+  must hold for both 1e-12 F and 1e12 Ω.
+
+### Decisions worth not re-litigating
+
+| Decision                                                                                  | ADR  |
+| ----------------------------------------------------------------------------------------- | ---- |
+| `R` is R-notation, never ronna; `K` is kilo only between digits; `E` is never infix       | 0004 |
+| °C is an interval scale: `°C + °C` throws, `°C − °C` is K, `°C + K` stays °C              | 0005 |
+| Parser returns a result, arithmetic throws, `V / 0 A` is Infinity, formatter never throws | 0006 |
+| E6/E12/E24 tabulated, E48+ generated; E24 is deliberately not a subset of E48             | 0007 |
+
+Two further choices, recorded here rather than in an ADR: a comma is **always** a decimal
+separator, so `1.000,5` is rejected as ambiguous rather than guessed; and ratios and °C never
+take an SI prefix, because `500 m` and `25 m°C` are not readouts.
+
+**Next: Phase 2 — the formula engine.** A `Relation` model (a named set of variables plus
+hand-written solve functions per unknown — explicitly _not_ a symbolic algebra system), a
+solver returning `Derivation` objects, and the validation-rule engine. Relations to
+implement: Ohm's law and the full V/I/R/P power set, unloaded **and loaded** voltage divider,
+Joule heating and resistor temperature rise, LED series resistor, series/parallel networks.
+
+Done when every pair of knowns in {V, I, R, P} yields the other two with correct derivations,
+each checked against a hand-calculated golden value.
+
+**The Phase 2 kickoff has a gate:** propose the `Relation` and `Derivation` type signatures
+and wait for approval before implementing, since every later phase depends on those shapes.
 
 ## Known follow-ups (not blocking)
 
-- **No git remote yet.** `.github/workflows/ci.yml` is committed but has never run. Phase 0's
-  "CI is green" criterion is unverified until a remote exists. The same steps run locally as
-  `pnpm verify`.
+- **No git remote yet.** `.github/workflows/ci.yml` is committed but has never run. The same
+  steps run locally as `pnpm verify`.
 - **ESLint 9 is npm-deprecated**; ESLint 10 is out. Staying on 9 because the plugin ecosystem
-  (`eslint-plugin-react-hooks` 5, `typescript-eslint` 8) is aligned there. Revisit when
-  `typescript-eslint` supports ESLint 10 cleanly.
+  (`eslint-plugin-react-hooks` 5, `typescript-eslint` 8) is aligned there.
 - **TypeScript 7 is available**; this repo is on 5.9. `typescript-eslint` 8 targets 5.x.
-  Not a Phase 1 concern.
 - Tailwind token _values_ are placeholders. Phase 3 replaces them and writes `docs/DESIGN.md`.
+- `dB`/`dBm` and `mm²`/AWG are **not** in the unit system yet. The brief puts both in the
+  Phase 4 converter, and both need care: dB is logarithmic, and mm²↔AWG is a lookup, not a
+  scale factor.
