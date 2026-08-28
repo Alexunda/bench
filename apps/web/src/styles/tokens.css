@@ -1,0 +1,27 @@
+/*
+ * Bench design tokens — PHASE 0 PLACEHOLDER.
+ *
+ * These five names are the token *contract* only: surface, panel, fg, muted, accent.
+ * The actual palette, the light theme and the justification for both are Phase 3
+ * deliverables and belong in docs/DESIGN.md. Do not build a visual identity on these
+ * values — they exist so the Tailwind pipeline is proven end to end.
+ */
+
+@theme {
+  --color-surface: #10141a;
+  --color-panel: #171d26;
+  --color-fg: #e6edf3;
+  --color-muted: #8b98a5;
+  --color-accent: #4dd4ac;
+}
+
+/* Light theme is Phase 3. This stub only proves the override mechanism works. */
+@media (prefers-color-scheme: light) {
+  :root {
+    --color-surface: #f4f6f8;
+    --color-panel: #ffffff;
+    --color-fg: #10141a;
+    --color-muted: #59636e;
+    --color-accent: #0f7a5f;
+  }
+}

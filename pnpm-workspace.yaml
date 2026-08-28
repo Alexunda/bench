@@ -1,0 +1,9 @@
+packages:
+  - 'packages/*'
+  - 'apps/*'
+allowBuilds:
+  esbuild: set this to true or false
+
+# esbuild's postinstall links its platform binary; Vite cannot build without it.
+onlyBuiltDependencies:
+  - esbuild
