@@ -1,44 +1,166 @@
 # Design
 
-> **Status: stub.** The visual identity is a Phase 3 deliverable. Phase 0 established only
-> the token _contract_ and proved the Tailwind pipeline. Nothing below the line is decided.
+The visual identity of Bench, and why each part of it is what it is.
 
-## Direction (from the brief)
-
-Ground the identity in real test equipment, not generic dashboard design. Bench instrument:
-dense, legible, high-contrast, unafraid of monospace numerals, precise digit alignment, a
-readout that looks like it means something. **Numbers are the hero of every screen.**
-
-Hard requirements:
-
-- Tabular-figure monospace for all numeric readouts, so digits do not jitter as values change
-- 5–6 named palette tokens, dark theme first, light theme supported
-- Visible keyboard focus everywhere; the whole app usable without a mouse
-- `prefers-reduced-motion` respected — simulator animation is the only motion that matters
-- Responsive down to phone width, for use in a lecture hall
-
-Explicitly avoided: the default AI-app look. Not cream-with-serif-and-terracotta, not
-near-black-with-one-acid-green-accent.
-
-## Token contract (Phase 0)
-
-Five names exist in `apps/web/src/styles/tokens.css`. The **names** are the contract; the
-**values** are placeholders chosen only to make the pipeline visible.
-
-| Token             | Role                             |
-| ----------------- | -------------------------------- |
-| `--color-surface` | Page ground                      |
-| `--color-panel`   | Raised instrument panel / card   |
-| `--color-fg`      | Primary text and numerals        |
-| `--color-muted`   | Secondary text, labels, units    |
-| `--color-accent`  | Live values, focus, active trace |
+> **Status: settled in Phase 3.** The tokens below are the real palette, not placeholders.
+> `apps/web/src/styles/tokens.css` is the only place they are defined.
 
 ---
 
-## To be decided in Phase 3
+## The thesis
 
-- [ ] Palette as named hex tokens, with the justification drawn from the subject matter
-- [ ] Type pairing, including the tabular-figure monospace face for readouts
-- [ ] Layout, as an ASCII wireframe, before any component is written
-- [ ] The one signature element that makes the app recognisable
-- [ ] Light theme, and how the two themes are switched
+**Instrument, not dashboard.** Bench is read the way a bench multimeter is read: you want one
+number, you want it large, and you want to know whether it is the number you typed or the
+number the instrument worked out. Everything below follows from that.
+
+Two consequences drive every decision:
+
+1. **Numbers are the hero.** The brightest, largest thing on any screen is a value.
+2. **Colour is data in this app.** Resistor bands are colour in Phase 4; oscilloscope traces
+   are colour in Phase 5. If the interface itself were colourful, the one place colour
+   carries meaning would stop being legible. So the chrome is deliberately achromatic.
+
+## Palette
+
+Six chrome tokens and two semantic ones. The brief asks for five or six; the two extras are
+not decoration — core's `Severity` type is already `info | caution | danger`, so the palette
+has to answer it.
+
+The ground is **graphite**, the colour of an anodised instrument case. Not near-black: real
+equipment never is, and a true black ground makes white numerals glare.
+
+The signal colour is the blue-green of a **lit VFD readout** — the display technology bench
+multimeters and frequency counters used for thirty years, and the reason a readout looks like
+a readout.
+
+The division between them is physical: **warm means hot.** On a bench, warm colours mean
+heat, current and danger. Bench therefore reserves the entire warm end of the spectrum for
+severity, and takes its interaction colour from the cool end. Nothing amber or red ever
+appears as decoration — if something is warm on screen, it is telling you about a limit.
+
+| Token             | Dark (primary) | Light     | Role                                         |
+| ----------------- | -------------- | --------- | -------------------------------------------- |
+| `--color-ground`  | `#12181D`      | `#F2F4F6` | Page. The instrument case.                   |
+| `--color-panel`   | `#1B242C`      | `#FFFFFF` | Raised instrument face.                      |
+| `--color-inset`   | `#151D24`      | `#EAEEF1` | Recessed field, the well a value sits in.    |
+| `--color-line`    | `#2E3A45`      | `#D5DBE1` | Engraved hairline, borders.                  |
+| `--color-ink`     | `#E9EFF4`      | `#10161B` | Silkscreen white. Numerals and primary text. |
+| `--color-dim`     | `#8899A6`      | `#5A6874` | Legend grey. Labels, units, secondary text.  |
+| `--color-signal`  | `#35D6C4`      | `#00786C` | Focus, derived values, active navigation.    |
+| `--color-caution` | `#F0A93B`      | `#96591A` | Approaching a limit.                         |
+| `--color-danger`  | `#FF5A52`      | `#C2251E` | A limit exceeded.                            |
+
+Every ratio clears WCAG AA against its own ground. The tightest is `dim` at 6.1:1 in dark and
+5.1:1 in light; `signal` on light is the next tightest at 4.9:1, which is why the light
+variant is a much darker teal than the dark variant's mint.
+
+### Why not the obvious options
+
+- **Near-black with an acid-green accent** is the CRT-phosphor cliché and is explicitly ruled
+  out by the brief. Cyan-green on graphite is a different hue family and a different
+  reference — VFD, not phosphor.
+- **Resistor-code colours as UI accents** would have been thematic and wrong: the Phase 4
+  colour-code tool has to render real bands, and chrome in the same colours would make them
+  ambiguous.
+- **Scope-trace yellow** is reserved. Phase 5 needs yellow, cyan, magenta and green for
+  channels 1–4; spending one on the interface would cost a channel.
+
+## Type
+
+**IBM Plex Sans** for interface, **IBM Plex Mono** for every numeral.
+
+One superfamily by one designer, so the pairing is a matched set rather than a guess. Plex
+was drawn for engineering and machine contexts, which is why it reads as instrument
+labelling rather than as a code editor.
+
+Both faces are **self-hosted** through `@fontsource`, not linked from a CDN, because the app
+has to work offline as a PWA in a lecture hall.
+
+Every numeral is set with `font-variant-numeric: tabular-nums slashed-zero` via the `.tnum`
+class:
+
+- **Tabular** so a value stepping from `1.99` to `2.00` does not shift the column.
+- **Slashed zero** so `0` can never be misread as `O` in a component value.
+
+## The signature element: the readout
+
+One thing makes every screen recognisable.
+
+Values sit on a **fixed slot grid**, so the decimal point lands at the same x-position in
+every readout on screen and the mantissa is right-aligned to it. Digits do not reflow as a
+value changes — the decimal moves between fixed positions, exactly as it does on a
+multimeter. A value with no fractional part, like `500 mA`, right-aligns its last digit to
+the decimal column, which is also what a real display does.
+
+The rule under the digits is **provenance**:
+
+| Rule                       | Meaning                        |
+| -------------------------- | ------------------------------ |
+| none                       | You typed this.                |
+| signal underline           | Bench derived it.              |
+| caution / danger underline | A validation rule fired on it. |
+
+Those map one-to-one onto `DerivationInput.origin` and `Warning.severity`. The component
+reads them; it never decides them.
+
+This layout is only possible because core's formatter returns
+`{ mantissa, prefix, unitSymbol, exponent }` in parts rather than as one string. That was a
+Phase 1 decision made for exactly this.
+
+One implementation note that cost a bug: the `ch` column widths must be declared on the same
+element that carries the mono font and the readout size. Declared on a container in the sans
+face at body size, the columns come out far too narrow and the unit lands on top of the last
+digit.
+
+## Layout
+
+A rack. A fixed left rail lists instruments by category; the work surface holds one
+instrument face.
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│ BENCH        34600 · 02138       [ ⌘K  Søg værktøj ]      da/en  ◐   │
+├─────────────┬────────────────────────────────────────────────────────┤
+│ DC          │ 34600 › DC                                             │
+│ ▸ Ohms lov  │ Ohms lov og effekt                                     │
+│ NETVÆRK     │ ┌───────────────────────┐ ┌──────────────────────────┐ │
+│ ▸ Serie/par │ │ INDGANGE              │ │ AFLÆSNING                │ │
+│ TERMISK     │ │  V  [ 12 V         ]  │ │   R    24.0 Ω   udledt   │ │
+│ ▸ Opvarmning│ │  I  [ 500m         ]  │ │   P    6.00 W   udledt   │ │
+│ HALVLEDER   │ │  R  [              ]  │ │   E24 ▸ 24 Ω  præcist    │ │
+│ ▸ LED-mod.  │ └───────────────────────┘ └──────────────────────────┘ │
+│             │ ┌────────────────────────────────────────────────────┐ │
+│             │ │ UDLEDNING     R = V / I                            │ │
+│             │ │               R = 12.0 V / 500 mA  =  24.0 Ω       │ │
+│             │ └────────────────────────────────────────────────────┘ │
+└─────────────┴────────────────────────────────────────────────────────┘
+```
+
+Inputs and readout sit side by side, so a change and its consequence are visible at once. The
+derivation runs full width beneath them, because a formula wants line length.
+
+Below `lg`, the rail is hidden and ⌘K becomes the navigation — one list of tools rather than
+two that could disagree. Panels stack with the readout reachable without a scroll.
+
+## Motion and access
+
+- The **only** motion in the app is a 150 ms fade on the live rule when a derived value
+  changes. Everything else is instant. Under `prefers-reduced-motion` even that is dropped,
+  along with every other transition.
+- Focus is a 2 px signal ring at 2 px offset, on every interactive element, never removed.
+- Severity is never colour alone: each warning carries a mark (`›` `△` `▲`) and a sentence,
+  so the three states survive a colour-vision difference and a black-and-white print.
+- The whole app is operable from the keyboard. ⌘K opens search from anywhere; the palette
+  takes arrow keys and Enter; Escape closes it.
+
+## Themes
+
+Three states have to resolve, not two. An explicit choice stamps `data-theme` on the root
+element; the default "system" setting stamps nothing and is separated only by
+`prefers-color-scheme`. `tokens.css` therefore defines the dark set on bare `:root`, the
+light set under both `@media (prefers-color-scheme: light)` and `:root[data-theme='light']`,
+and the dark set again under `:root[data-theme='dark']` so an explicit dark choice beats a
+light OS.
+
+No colour is ever declared only inside a media query or a `[data-theme]` block. That is the
+bug that renders one theme's text on the other theme's ground.

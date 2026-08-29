@@ -213,51 +213,80 @@ needs a real artifact.
 
 ## How to add a tool
 
-_Written in Phase 3, once the registry exists. Following it must require creating exactly
-one new file — that is the acceptance test for Phase 3._
+**Create one file: `apps/web/src/tools/<id>.tool.ts`, exporting `tool`. Nothing else.**
+
+```ts
+import { someRelation, someRule, variables } from '@bench/core';
+import type { ToolManifest } from './types.js';
+
+export const tool: ToolManifest = {
+  id: 'my-tool', // url slug: #/my-tool
+  title: { da: '…', en: '…' },
+  blurb: { da: '…', en: '…' },
+  category: 'dc', // groups it in the rail
+  courses: ['34600'],
+  keywords: { da: ['…'], en: ['…'] }, // extra ⌘K search terms
+  relations: [someRelation], // from core's registry, never redefined here
+  rules: [someRule],
+  variables: ['V', 'I'], // display order; each row is an input until derived
+  parameters: [variables.P_RATING], // optional: datasheet inputs no relation solves for
+  example: { V: '12V', I: '500m' }, // loaded on arrival, so no form is ever empty
+  eSeries: 'E24',
+};
+```
+
+The rail, ⌘K search, the route, the URL state, the readouts, the E-series chips, the warning
+banners and the derivation panel all follow with no further edit. `registry.test.ts` iterates
+every discovered tool and checks the manifest is well-formed.
+
+Two things that would break the one-file rule and must not be done:
+
+- **Do not write a formula in a manifest.** If the relation does not exist, add it to core
+  first (see "How to add a relation") — that is a separate change to a separate package.
+- **Do not add tool strings to the locale files.** Titles and blurbs live on the manifest.
+  The dictionaries hold only what _core_ emits: relation names, explanations, warnings,
+  variable labels, parse errors.
+
+The dev server resolves the tool glob at startup, so restart it after adding a file.
 
 ---
 
 ## Status
 
-**Phase 2 complete** (2026-08-29). Phases 0 and 1 complete (2026-08-28).
+**Phase 3 complete** (2026-08-29). Phases 0-2 complete (2026-08-28 / 29).
 
-**Exists now:** the workspace, the numeric foundation, and the formula engine. No UI beyond
-the Phase 0 placeholder.
+**Exists now:** the workspace, the numeric foundation, the formula engine, and a working app
+shell with one tool wired end to end.
 
 ```
-packages/core/src/
-├── quantity/          Phase 1 — dimensions, units, Quantity, arithmetic, parse, format
-│   └── format-latex.ts    Phase 2 addition: LaTeX output for the derivation panel
-├── eseries/           Phase 1 — E6-E192, nearest value, two-resistor search
-└── relations/         Phase 2
-    ├── types.ts       Relation, Solution, Derivation, ValidationRule, SolveOutcome
-    ├── latex.ts       the symbolic/substituted renderer pair
-    ├── solver.ts      fixpoint solver + conflict detection
-    ├── validation.ts  rule engine
-    ├── registry.ts    ALL_RELATIONS — the single registry
-    ├── library/       ohm, divider (unloaded + loaded), thermal, led, network, variables
-    └── rules/         derating, LED current, divider loading
+apps/web/src/
+├── styles/tokens.css   the real palette, both themes (docs/DESIGN.md explains every value)
+├── i18n/               da + en dictionaries, provider, translate()
+├── state/              zustand preferences (theme, locale) — the only global state
+├── routing/hash.ts     hand-rolled hash router; route AND tool state in one URL
+├── tools/
+│   ├── types.ts        ToolManifest
+│   ├── registry.ts     import.meta.glob discovery — no hand-maintained list
+│   ├── ToolPage.tsx    renders ANY manifest; knows nothing about Ohm's law
+│   └── ohms-law.tool.ts   the reference implementation, one file
+└── components/         Readout, NumericField, DerivationPanel, WarningBanner,
+                        ESeriesChip, Rail, CommandPalette, AppShell, Math
 ```
 
-**387 tests. Coverage 99.55% statements / 97.02% branches / 100% functions**, against the
-95% threshold enforced in `vitest.config.ts`.
+**504 tests** — 387 core, 117 web. Core coverage 99.55% / 97.02% / 100% against the 95% gate.
 
 **In progress:** nothing.
 
-### Conventions Phase 2 established
+### Conventions Phase 3 established
 
-- **A formula is declared once**, as `latex: (w) => ...` taking a renderer. Symbolic,
-  substituted and the Phase 6 formula sheet are three calls to the same function. See ADR 0008. **Never write a formula string anywhere else.**
-- **Squares are parenthesised** — `\left(I\right)^{2}` — because under substitution
-  `I^{2}` becomes `0.500\,\mathrm{A}^{2}` and binds the exponent to the unit.
-- **Solver prefers user-given inputs over derived ones**, then declaration order. Adding a
-  rearrangement can change which derivation is displayed; the ordering test pins it.
-- **List variables are input-only** and never solved for.
-- **Rules return `[]`, never throw.** A tool re-solves on every keystroke.
-- **Core returns locale keys, never sentences** — `explanationKey`, `messageKey`, plus
-  pre-formatted `params`. No English reaches a component.
-- `convert()` on every result is also the dimension check.
+- **Tools are discovered from disk**, never registered by hand. See ADR 0011.
+- **A manifest carries its own `da`/`en` strings.** Dictionaries hold only what core emits.
+- **Tool state lives in the URL hash**, not in a store. `zustand` holds theme and locale only.
+- **`.tnum` on every numeral** — tabular figures and a slashed zero.
+- **`ch` column widths must be declared on the element carrying the mono font and size**, or
+  the readout columns come out too narrow and the unit lands on the last digit.
+- **Severity is never colour alone**: a mark and a sentence accompany every warning.
+- No colour is declared only inside a media query or a `[data-theme]` block.
 
 ### Decisions worth not re-litigating
 
@@ -269,41 +298,35 @@ packages/core/src/
 | E6/E12/E24 tabulated, E48+ generated; E24 is deliberately not a subset of E48              | 0007 |
 | One LaTeX declaration rendered two ways; parenthesised squares; list term templates        | 0008 |
 | Fixpoint solver, given-first preference, list variables input-only, all conflicts reported | 0009 |
+| Chrome is achromatic because colour is data; warm means hot; 6 chrome + 2 semantic tokens  | 0010 |
+| Tools discovered by glob; manifests carry their own strings; hash routing, no router       | 0011 |
 
 ### How to add a relation
 
 One file in `packages/core/src/relations/library/`, then one line in `registry.ts`. The
-registry integrity tests check the rest: declared variables, no self-reference, a real
-canonical solution, distinct explanation keys, consistent dimensions for a shared variable
-id, and that every solution renders in both modes.
+registry integrity tests check the rest.
 
-**Next: Phase 3 — app shell and tool registry.** Design tokens and both themes written up in
-`docs/DESIGN.md`; app layout with ⌘K tool search; the `ToolManifest` type and routes
-generated from the registry; shared components (smart numeric input on the Phase 1 parser,
-readout, derivation panel with KaTeX, warning banner, E-series chip); `da`/`en` locale
-scaffolding; tool state in the URL hash; Ohm's law wired end to end.
+**Next: Phase 4 — the calculator suite.** Voltage divider (unloaded _and_ loaded, where the
+loaded case is the point), resistor power and heating, LED series resistor, resistor colour
+code, series/parallel networks, E-series finder, unit and prefix converter, battery runtime,
+conductor sizing and voltage drop.
 
-Done when CLAUDE.md contains a "How to add a tool" section and following it requires creating
-exactly one new file.
+Every tool needs tests, a warning rule where one is meaningful, E-series integration where a
+component value is produced, a shareable URL, and a worked example on first visit.
 
-**The Phase 3 kickoff has a gate:** present the design plan first — palette as named hex
-tokens, type pairing, layout as an ASCII wireframe, and the one signature element — and wait
-before writing components.
-
-### Locale keys Phase 3 must supply
-
-Core already emits keys for every explanation and warning; nothing renders until `da`/`en`
-files define them. Namespaces in use: `relation.*.name`, `relation.*.explain.*`,
-`variable.*`, `warning.resistorDerating.{approaching,exceeded}`, `warning.ledCurrent.exceeded`,
-`warning.dividerLoading`, `parse.*`.
+**The Phase 4 kickoff has a gate:** implement the tools in the table order in `docs/BRIEF.md`,
+then **stop after the first two and show the diff** so the pattern can be confirmed before the
+rest.
 
 ## Known follow-ups (not blocking)
 
 - **No git remote yet.** `.github/workflows/ci.yml` has never run. Same steps as `pnpm verify`.
+- **KaTeX is 157 kB gzipped of the bundle.** The Phase 8 budget is 200 kB for the initial
+  load, so it fits, but Phase 8 should lazy-load it — nothing above the fold needs it.
 - **ESLint 9 is npm-deprecated**; staying on 9 while `typescript-eslint` 8 and
   `eslint-plugin-react-hooks` 5 are aligned there. TypeScript 7 exists; repo is on 5.9.
-- Tailwind token _values_ are placeholders. Phase 3 replaces them and writes `docs/DESIGN.md`.
 - `dB`/`dBm` and `mm²`/AWG are still absent, and neither fits the current unit model: dB is
-  logarithmic, mm²↔AWG is a lookup. Both are Phase 4 converter work.
-- **Relation `steps` are declared but unused.** The type supports full rearrangement steps;
-  no relation populates them yet. Phase 6's step-by-step toggle is where that lands.
+  logarithmic, mm²↔AWG is a lookup. Both are Phase 4 converter work and need a decision.
+- **Relation `steps` are declared but unused** — Phase 6's step-by-step toggle.
+- **The conflict banner prints raw numbers**, not formatted quantities. Cosmetic; fix when
+  Phase 4 gives it a tool where over-determined input is common.

@@ -1,2 +1,53 @@
 @import 'tailwindcss';
+
+@import '@fontsource-variable/ibm-plex-sans';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+@import '@fontsource/ibm-plex-mono/600.css';
+@import 'katex/dist/katex.min.css';
+
 @import './tokens.css';
+
+@layer base {
+  html {
+    background-color: var(--color-ground);
+    color-scheme: dark light;
+  }
+
+  body {
+    background-color: var(--color-ground);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Every numeral in the app is tabular and slashed, so columns never jitter and a zero
+     can never be read as a capital O. */
+  .tnum {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums slashed-zero;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-signal);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  /* The only motion in the app is the live rule under a derived value. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* KaTeX inherits the panel's colour rather than shipping its own. */
+.katex {
+  color: inherit;
+  font-size: 1.05em;
+}
