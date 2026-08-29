@@ -220,82 +220,90 @@ one new file — that is the acceptance test for Phase 3._
 
 ## Status
 
-**Phase 1 complete** (2026-08-28). Phase 0 complete (2026-08-28).
+**Phase 2 complete** (2026-08-29). Phases 0 and 1 complete (2026-08-28).
 
-**Exists now:** the Phase 0 workspace, plus the whole numeric foundation in
-`packages/core`. No UI beyond the Phase 0 placeholder, no relations, no solver.
+**Exists now:** the workspace, the numeric foundation, and the formula engine. No UI beyond
+the Phase 0 placeholder.
 
 ```
 packages/core/src/
-├── quantity/
-│   ├── dimension.ts    exponent vectors over [mass, length, time, current, temperature]
-│   ├── units.ts        V A Ω W F H Hz s C K °C + ratio; canonical + derived unit lookup
-│   ├── quantity.ts     the Quantity type, SI base conversion
-│   ├── errors.ts       DimensionError, OffsetUnitError
-│   ├── arithmetic.ts   multiply divide add subtract scale power convert quantitiesClose
-│   ├── prefixes.ts     SI prefix tables, shared by parser and formatter
-│   ├── parse.ts        engineering-notation input
-│   └── format.ts       engineering-notation output
-├── eseries/
-│   ├── series.ts       E6-E192 tables
-│   ├── lookup.ts       nearest standard value, signed error
-│   └── combinations.ts two-resistor search, suggestStandardValue
-└── test-support/close.ts   relative comparison helper (excluded from coverage)
+├── quantity/          Phase 1 — dimensions, units, Quantity, arithmetic, parse, format
+│   └── format-latex.ts    Phase 2 addition: LaTeX output for the derivation panel
+├── eseries/           Phase 1 — E6-E192, nearest value, two-resistor search
+└── relations/         Phase 2
+    ├── types.ts       Relation, Solution, Derivation, ValidationRule, SolveOutcome
+    ├── latex.ts       the symbolic/substituted renderer pair
+    ├── solver.ts      fixpoint solver + conflict detection
+    ├── validation.ts  rule engine
+    ├── registry.ts    ALL_RELATIONS — the single registry
+    ├── library/       ohm, divider (unloaded + loaded), thermal, led, network, variables
+    └── rules/         derating, LED current, divider loading
 ```
 
-**257 tests, all table-driven. Coverage 99.65% statements / 97.92% branches / 100%
-functions**, against a 95% threshold now enforced in `vitest.config.ts` — a coverage
-regression fails the build, it is not merely reported.
+**387 tests. Coverage 99.55% statements / 97.02% branches / 100% functions**, against the
+95% threshold enforced in `vitest.config.ts`.
 
 **In progress:** nothing.
 
-### Conventions Phase 1 established
+### Conventions Phase 2 established
 
-- **Dimensional analysis, not a pairing table.** `V / A` yields Ω because the exponent
-  vectors subtract. Adding a unit does not mean adding N² conversion entries.
-- **Prefixes are not part of a unit.** `4k7` is `{ value: 4700, unit: OHM }`. The formatter
-  re-derives the prefix. There is no "kilohm".
-- **Intermediates get derived units.** `power(I, 2)` yields `A^2`, which is not an error —
-  `I²R` has to pass through it. `resolveUnit()` falls back to a synthesised unit.
-- **User input returns a result; program bugs throw.** See ADR 0006.
-- **`messageKey` on every parse error**, so the no-hardcoded-strings rule holds before any
-  locale file exists.
-- Tests use `expectClose` (relative), never `toBeCloseTo` (absolute), because assertions
-  must hold for both 1e-12 F and 1e12 Ω.
+- **A formula is declared once**, as `latex: (w) => ...` taking a renderer. Symbolic,
+  substituted and the Phase 6 formula sheet are three calls to the same function. See ADR 0008. **Never write a formula string anywhere else.**
+- **Squares are parenthesised** — `\left(I\right)^{2}` — because under substitution
+  `I^{2}` becomes `0.500\,\mathrm{A}^{2}` and binds the exponent to the unit.
+- **Solver prefers user-given inputs over derived ones**, then declaration order. Adding a
+  rearrangement can change which derivation is displayed; the ordering test pins it.
+- **List variables are input-only** and never solved for.
+- **Rules return `[]`, never throw.** A tool re-solves on every keystroke.
+- **Core returns locale keys, never sentences** — `explanationKey`, `messageKey`, plus
+  pre-formatted `params`. No English reaches a component.
+- `convert()` on every result is also the dimension check.
 
 ### Decisions worth not re-litigating
 
-| Decision                                                                                  | ADR  |
-| ----------------------------------------------------------------------------------------- | ---- |
-| `R` is R-notation, never ronna; `K` is kilo only between digits; `E` is never infix       | 0004 |
-| °C is an interval scale: `°C + °C` throws, `°C − °C` is K, `°C + K` stays °C              | 0005 |
-| Parser returns a result, arithmetic throws, `V / 0 A` is Infinity, formatter never throws | 0006 |
-| E6/E12/E24 tabulated, E48+ generated; E24 is deliberately not a subset of E48             | 0007 |
+| Decision                                                                                   | ADR  |
+| ------------------------------------------------------------------------------------------ | ---- |
+| `R` is R-notation, never ronna; `K` is kilo only between digits; `E` is never infix        | 0004 |
+| °C is an interval scale: `°C + °C` throws, `°C − °C` is K, `°C + K` stays °C               | 0005 |
+| Parser returns a result, arithmetic throws, `V / 0 A` is Infinity, formatter never throws  | 0006 |
+| E6/E12/E24 tabulated, E48+ generated; E24 is deliberately not a subset of E48              | 0007 |
+| One LaTeX declaration rendered two ways; parenthesised squares; list term templates        | 0008 |
+| Fixpoint solver, given-first preference, list variables input-only, all conflicts reported | 0009 |
 
-Two further choices, recorded here rather than in an ADR: a comma is **always** a decimal
-separator, so `1.000,5` is rejected as ambiguous rather than guessed; and ratios and °C never
-take an SI prefix, because `500 m` and `25 m°C` are not readouts.
+### How to add a relation
 
-**Next: Phase 2 — the formula engine.** A `Relation` model (a named set of variables plus
-hand-written solve functions per unknown — explicitly _not_ a symbolic algebra system), a
-solver returning `Derivation` objects, and the validation-rule engine. Relations to
-implement: Ohm's law and the full V/I/R/P power set, unloaded **and loaded** voltage divider,
-Joule heating and resistor temperature rise, LED series resistor, series/parallel networks.
+One file in `packages/core/src/relations/library/`, then one line in `registry.ts`. The
+registry integrity tests check the rest: declared variables, no self-reference, a real
+canonical solution, distinct explanation keys, consistent dimensions for a shared variable
+id, and that every solution renders in both modes.
 
-Done when every pair of knowns in {V, I, R, P} yields the other two with correct derivations,
-each checked against a hand-calculated golden value.
+**Next: Phase 3 — app shell and tool registry.** Design tokens and both themes written up in
+`docs/DESIGN.md`; app layout with ⌘K tool search; the `ToolManifest` type and routes
+generated from the registry; shared components (smart numeric input on the Phase 1 parser,
+readout, derivation panel with KaTeX, warning banner, E-series chip); `da`/`en` locale
+scaffolding; tool state in the URL hash; Ohm's law wired end to end.
 
-**The Phase 2 kickoff has a gate:** propose the `Relation` and `Derivation` type signatures
-and wait for approval before implementing, since every later phase depends on those shapes.
+Done when CLAUDE.md contains a "How to add a tool" section and following it requires creating
+exactly one new file.
+
+**The Phase 3 kickoff has a gate:** present the design plan first — palette as named hex
+tokens, type pairing, layout as an ASCII wireframe, and the one signature element — and wait
+before writing components.
+
+### Locale keys Phase 3 must supply
+
+Core already emits keys for every explanation and warning; nothing renders until `da`/`en`
+files define them. Namespaces in use: `relation.*.name`, `relation.*.explain.*`,
+`variable.*`, `warning.resistorDerating.{approaching,exceeded}`, `warning.ledCurrent.exceeded`,
+`warning.dividerLoading`, `parse.*`.
 
 ## Known follow-ups (not blocking)
 
-- **No git remote yet.** `.github/workflows/ci.yml` is committed but has never run. The same
-  steps run locally as `pnpm verify`.
-- **ESLint 9 is npm-deprecated**; ESLint 10 is out. Staying on 9 because the plugin ecosystem
-  (`eslint-plugin-react-hooks` 5, `typescript-eslint` 8) is aligned there.
-- **TypeScript 7 is available**; this repo is on 5.9. `typescript-eslint` 8 targets 5.x.
+- **No git remote yet.** `.github/workflows/ci.yml` has never run. Same steps as `pnpm verify`.
+- **ESLint 9 is npm-deprecated**; staying on 9 while `typescript-eslint` 8 and
+  `eslint-plugin-react-hooks` 5 are aligned there. TypeScript 7 exists; repo is on 5.9.
 - Tailwind token _values_ are placeholders. Phase 3 replaces them and writes `docs/DESIGN.md`.
-- `dB`/`dBm` and `mm²`/AWG are **not** in the unit system yet. The brief puts both in the
-  Phase 4 converter, and both need care: dB is logarithmic, and mm²↔AWG is a lookup, not a
-  scale factor.
+- `dB`/`dBm` and `mm²`/AWG are still absent, and neither fits the current unit model: dB is
+  logarithmic, mm²↔AWG is a lookup. Both are Phase 4 converter work.
+- **Relation `steps` are declared but unused.** The type supports full rearrangement steps;
+  no relation populates them yet. Phase 6's step-by-step toggle is where that lands.

@@ -7,7 +7,8 @@
  *   - importable from a plain Node script
  *   - every quantity crossing a module boundary is a `Quantity`, never a raw `number`
  *
- * Phase 1 ships units, numbers and standard values. Relations and the solver are Phase 2.
+ * Phase 2 ships the relation model, the solver, derivations and the validation engine.
+ * The tool registry and every UI concern remain Phase 3.
  */
 
 /** Package marker, used by the Phase 0 smoke test to prove the build is importable. */
@@ -38,6 +39,7 @@ export {
   HERTZ,
   isOffsetUnit,
   KELVIN,
+  KELVIN_PER_WATT,
   OHM,
   RATIO,
   resolveUnit,
@@ -67,6 +69,8 @@ export {
   scale,
   subtract,
 } from './quantity/arithmetic.js';
+
+export { quantityToLatex, unitToLatex } from './quantity/format-latex.js';
 
 export {
   MAX_PREFIX_EXPONENT,
@@ -114,3 +118,56 @@ export {
   type StandardValueSuggestion,
   suggestStandardValue,
 } from './eseries/combinations.js';
+
+// --- Phase 2: relations, solving and validation -----------------------------------------
+
+export type {
+  Conflict,
+  CourseId,
+  Derivation,
+  DerivationInput,
+  DerivationStep,
+  GivenValue,
+  LatexRenderer,
+  Relation,
+  RelationCategory,
+  RelationId,
+  Severity,
+  Solution,
+  SolutionInputs,
+  SolveInput,
+  SolveOutcome,
+  StepTemplate,
+  ValidationContext,
+  ValidationRule,
+  VariableDomain,
+  VariableId,
+  VariableSpec,
+  Warning,
+  WarningDraft,
+} from './relations/types.js';
+
+export { solve } from './relations/solver.js';
+export { evaluateRules, makeValidationContext } from './relations/validation.js';
+export { makeRenderer, type RenderMode } from './relations/latex.js';
+
+export {
+  ALL_RELATIONS,
+  relationById,
+  relationsByCategory,
+  relationsByCourse,
+} from './relations/registry.js';
+
+export {
+  ALL_RULES,
+  dividerLoadingRule,
+  ledCurrentRule,
+  resistorDeratingRule,
+} from './relations/rules/index.js';
+
+export { dividerLoaded, dividerUnloaded } from './relations/library/divider.js';
+export { ledSeriesResistor } from './relations/library/led.js';
+export { parallelNetwork, seriesNetwork } from './relations/library/network.js';
+export { ohmsLaw } from './relations/library/ohm.js';
+export { resistorTemperatureRise } from './relations/library/thermal.js';
+export * as variables from './relations/library/variables.js';

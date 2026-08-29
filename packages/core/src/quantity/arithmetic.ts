@@ -123,13 +123,16 @@ export function scale(a: Quantity, factor: number): Quantity {
 export function power(a: Quantity, exponent: number): Quantity {
   rejectOffsetUnit(a, 'raise to a power');
 
-  if (!Number.isInteger(exponent)) {
+  const dimension = a.unit.dimension.map((e) => e * exponent) as unknown as Dimension;
+
+  // A fractional exponent is fine when it lands back on whole dimensions — sqrt(P/R) is a
+  // current, because W/Ω is A². It is only meaningless when it does not, as for sqrt(Ω).
+  if (!dimension.every(Number.isInteger)) {
     throw new DimensionError(
-      `Cannot raise ${a.unit.symbol} to the power ${exponent}: fractional exponents produce dimensions with no unit.`,
+      `Cannot raise ${a.unit.symbol} to the power ${exponent}: the result would have fractional dimensions, which name no unit.`,
     );
   }
 
-  const dimension = a.unit.dimension.map((e) => e * exponent) as unknown as Dimension;
   return inUnit(scaledValue(a) ** exponent, resolveUnit(dimension));
 }
 

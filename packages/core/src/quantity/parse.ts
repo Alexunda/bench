@@ -9,6 +9,7 @@ import {
   HENRY,
   HERTZ,
   KELVIN,
+  KELVIN_PER_WATT,
   OHM,
   RATIO,
   SECOND,
@@ -85,6 +86,7 @@ const UNITS_BY_SYMBOL: ReadonlyMap<string, Unit> = new Map([
   ['C', COULOMB],
   ['K', KELVIN],
   ['°C', DEGREE_CELSIUS],
+  ['K/W', KELVIN_PER_WATT],
 ]);
 
 /** Spelled-out forms. Only applied to multi-character text, so `f` stays femto. */
@@ -135,7 +137,9 @@ function infixExponent(separator: string): number | undefined {
 
 const INFIX = /^(\d*)([A-Za-zµμ])(\d+)(.*)$/;
 const STANDARD = /^(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?\s*(.*)$/;
-const LETTERS_ONLY = /^[A-Za-zµμΩ°%]*$/;
+// The solidus is allowed only so compound symbols like `K/W` reach the unit table;
+// a stray one still fails, because the digits either side are not letters.
+const LETTERS_ONLY = /^[A-Za-zµμΩ°%/]*$/;
 const DANGLING_EXPONENT = /^[eE][+-]?$/;
 
 interface Magnitude {

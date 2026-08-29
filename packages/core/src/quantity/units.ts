@@ -58,6 +58,13 @@ export const DEGREE_CELSIUS = defineUnit('degreeCelsius', '°C', [0, 0, 0, 0, 1]
   toBaseOffset: 273.15,
   allowsSiPrefix: false,
 });
+/**
+ * Thermal resistance, as printed on every package datasheet. Not canonical: arithmetic
+ * never produces it, because K/W shares its dimension with nothing else worth naming.
+ */
+export const KELVIN_PER_WATT = defineUnit('kelvinPerWatt', 'K/W', [-1, -2, 3, 0, 1], {
+  allowsSiPrefix: false,
+});
 
 /**
  * Units that arithmetic may produce. Order matters: the first unit registered for a
@@ -88,7 +95,7 @@ for (const unit of CANONICAL_UNITS) {
 }
 
 /** Every unit the parser will accept, including ones arithmetic never produces. */
-export const ALL_UNITS: readonly Unit[] = [...CANONICAL_UNITS, DEGREE_CELSIUS];
+export const ALL_UNITS: readonly Unit[] = [...CANONICAL_UNITS, DEGREE_CELSIUS, KELVIN_PER_WATT];
 
 /**
  * The named unit for a dimension, or `undefined` if the combination has no name in this

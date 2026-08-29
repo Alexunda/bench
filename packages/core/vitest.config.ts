@@ -7,7 +7,13 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      exclude: ['src/**/*.test.ts', 'src/index.ts', 'src/test-support/**'],
+      // types.ts is declaration-only: it has no statements to cover.
+      exclude: [
+        'src/**/*.test.ts',
+        'src/index.ts',
+        'src/test-support/**',
+        'src/relations/types.ts',
+      ],
       thresholds: {
         statements: 95,
         branches: 95,
