@@ -39,9 +39,18 @@ export {
   HERTZ,
   isOffsetUnit,
   KELVIN,
+  AMPERE_HOUR,
+  HOUR,
+  JOULE,
   KELVIN_PER_WATT,
+  METRE,
   OHM,
+  OHM_METRE,
+  PERCENT,
   RATIO,
+  SQUARE_METRE,
+  SQUARE_MILLIMETRE,
+  WATT_HOUR,
   resolveUnit,
   SECOND,
   type Unit,
@@ -160,14 +169,56 @@ export {
 
 export {
   ALL_RULES,
+  batteryDeratingRule,
+  conductorDropRule,
   dividerLoadingRule,
   ledCurrentRule,
   resistorDeratingRule,
 } from './relations/rules/index.js';
 
+export { batteryRuntime } from './relations/library/battery.js';
+export { conductorSizing } from './relations/library/conductor.js';
 export { dividerLoaded, dividerUnloaded } from './relations/library/divider.js';
 export { ledSeriesResistor } from './relations/library/led.js';
 export { parallelNetwork, seriesNetwork } from './relations/library/network.js';
 export { ohmsLaw } from './relations/library/ohm.js';
 export { resistorTemperatureRise } from './relations/library/thermal.js';
 export * as variables from './relations/library/variables.js';
+
+// --- Phase 4: modules that are deliberately not relations --------------------------------
+
+export {
+  BAND_COLOURS,
+  type BandColour,
+  type BandColourSpec,
+  bandColour,
+  DIGIT_COLOURS,
+  MULTIPLIER_COLOURS,
+  TOLERANCE_COLOURS,
+} from './colourcode/bands.js';
+export {
+  type BandCount,
+  decodeBands,
+  type DecodedResistor,
+  encodeResistance,
+} from './colourcode/code.js';
+
+export {
+  amplitudeRatioToDecibels,
+  dbmToWatts,
+  decibelsToAmplitudeRatio,
+  decibelsToPowerRatio,
+  powerRatioToDecibels,
+  wattsToDbm,
+} from './decibel/decibel.js';
+
+export {
+  ALUMINIUM_RESISTIVITY,
+  awgToSquareMillimetres,
+  COPPER_RESISTIVITY,
+  formatGauge,
+  type GaugeMatch,
+  LARGEST_GAUGE,
+  nearestGauge,
+  SMALLEST_GAUGE,
+} from './conductor/awg.js';

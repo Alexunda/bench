@@ -11,10 +11,16 @@ import type { Unit } from './units.js';
  * LaTeX and hands it to KaTeX.
  */
 
-/** Symbols that are a LaTeX macro rather than upright text. */
+/**
+ * Symbols that are a LaTeX macro rather than upright text.
+ *
+ * `%` is here because it is LaTeX's comment character: `\mathrm{%}` silently swallows the
+ * rest of the line and the formula never renders.
+ */
 const UNIT_MACROS: ReadonlyMap<string, string> = new Map([
   ['Ω', '\\Omega'],
   ['°C', '{}^{\\circ}\\mathrm{C}'],
+  ['%', '\\%'],
 ]);
 
 const PREFIX_MACROS: ReadonlyMap<string, string> = new Map([['µ', '\\mu']]);

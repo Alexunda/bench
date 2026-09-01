@@ -54,7 +54,12 @@ export function Readout({
 }) {
   const formatted = quantity ? formatQuantity(quantity) : undefined;
   const [integer, fraction] = formatted ? splitMantissa(formatted.mantissa) : ['—', ''];
-  const showRule = origin === 'derived';
+  /*
+   * The rule marks two things: that Bench worked the value out, and that a rule fired on it.
+   * A value the user typed carries no rule — unless a warning names it, in which case the
+   * warm rule is the whole point and withholding it would hide the flag.
+   */
+  const showRule = origin !== 'empty' && (origin === 'derived' || tone !== 'neutral');
 
   const digitClass = [
     showRule ? RULE_BY_TONE[tone] : '',

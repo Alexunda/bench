@@ -1,6 +1,6 @@
 import { add, divide, multiply, subtract } from '../../quantity/arithmetic.js';
 import type { Relation } from '../types.js';
-import { R1, R2, R2_EFFECTIVE, RLOAD, VIN, VOUT, VOUT_LOADED } from './variables.js';
+import { LOADING_ERROR, R1, R2, R2_EFFECTIVE, RLOAD, VIN, VOUT, VOUT_LOADED } from './variables.js';
 
 /**
  * The unloaded divider. Correct only when nothing meaningful is drawn from the tap.
@@ -64,7 +64,7 @@ export const dividerLoaded: Relation = {
   courses: ['34600'],
   category: 'dc',
   canonicalSolution: 'VoutLoaded',
-  variables: [VIN, R1, R2, RLOAD, R2_EFFECTIVE, VOUT_LOADED],
+  variables: [VIN, R1, R2, RLOAD, R2_EFFECTIVE, VOUT_LOADED, VOUT, LOADING_ERROR],
   solutions: [
     {
       solves: 'R2eff',
@@ -82,6 +82,17 @@ export const dividerLoaded: Relation = {
       latex: (w) =>
         `${w('VoutLoaded')} = ${w('Vin')} \\cdot \\frac{${w('R2eff')}}{${w('R1')} + ${w('R2eff')}}`,
       explanationKey: 'relation.divider.loaded.explain.VoutLoaded',
+    },
+    {
+      // The point of the whole relation: not just the right answer, but how wrong the
+      // unloaded one was for this particular load.
+      solves: 'loadingError',
+      requires: ['Vout', 'VoutLoaded'],
+      compute: ({ scalar }) =>
+        divide(subtract(scalar('VoutLoaded'), scalar('Vout')), scalar('Vout')),
+      latex: (w) =>
+        `${w('loadingError')} = \\frac{${w('VoutLoaded')} - ${w('Vout')}}{${w('Vout')}}`,
+      explanationKey: 'relation.divider.loaded.explain.loadingError',
     },
   ],
 };

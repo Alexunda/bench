@@ -253,40 +253,41 @@ The dev server resolves the tool glob at startup, so restart it after adding a f
 
 ## Status
 
-**Phase 3 complete** (2026-08-29). Phases 0-2 complete (2026-08-28 / 29).
+**Phase 4 complete** (2026-08-29). Phases 0-3 complete (2026-08-28 / 29).
 
-**Exists now:** the workspace, the numeric foundation, the formula engine, and a working app
-shell with one tool wired end to end.
+**Exists now:** the full calculator suite — ten tools, all ten rows of the brief's table.
 
-```
-apps/web/src/
-├── styles/tokens.css   the real palette, both themes (docs/DESIGN.md explains every value)
-├── i18n/               da + en dictionaries, provider, translate()
-├── state/              zustand preferences (theme, locale) — the only global state
-├── routing/hash.ts     hand-rolled hash router; route AND tool state in one URL
-├── tools/
-│   ├── types.ts        ToolManifest
-│   ├── registry.ts     import.meta.glob discovery — no hand-maintained list
-│   ├── ToolPage.tsx    renders ANY manifest; knows nothing about Ohm's law
-│   └── ohms-law.tool.ts   the reference implementation, one file
-└── components/         Readout, NumericField, DerivationPanel, WarningBanner,
-                        ESeriesChip, Rail, CommandPalette, AppShell, Math
-```
+| Tool                         | Notes                                                             |
+| ---------------------------- | ----------------------------------------------------------------- |
+| Ohm's law and power          | The reference implementation                                      |
+| Voltage divider              | Unloaded **and** loaded, with the error between them as a readout |
+| Resistor power and heating   | Dissipation feeds θJA rise; derating warning                      |
+| LED series resistor          | Vf presets per colour; what the standard value really gives       |
+| Resistor colour code         | Both directions, bands rendered — panel tool                      |
+| Series and parallel networks | One list, both totals                                             |
+| E-series finder              | Nearest single value and the best pair — panel tool               |
+| Units and prefixes           | Prefix ladder, plus dB, dBm and AWG — panel tool                  |
+| Battery runtime              | mAh or Wh, with a derating factor that is not optional            |
+| Conductor sizing             | mm² primary, AWG as a secondary reading, drop warning             |
 
-**504 tests** — 387 core, 117 web. Core coverage 99.55% / 97.02% / 100% against the 95% gate.
+**702 tests** — 462 core, 240 web. Core coverage 99.1% / 95.6% / 100% against the 95% gate.
 
 **In progress:** nothing.
 
-### Conventions Phase 3 established
+### Conventions Phase 4 established
 
-- **Tools are discovered from disk**, never registered by hand. See ADR 0011.
-- **A manifest carries its own `da`/`en` strings.** Dictionaries hold only what core emits.
-- **Tool state lives in the URL hash**, not in a store. `zustand` holds theme and locale only.
-- **`.tnum` on every numeral** — tabular figures and a slashed zero.
-- **`ch` column widths must be declared on the element carrying the mono font and size**, or
-  the readout columns come out too narrow and the unit lands on the last digit.
-- **Severity is never colour alone**: a mark and a sentence accompany every warning.
-- No colour is declared only inside a media query or a `[data-theme]` block.
+- **Not everything is a unit.** dB is logarithmic and AWG is a lookup, so both are plain
+  functions in their own core modules, never `Unit`. See ADR 0012.
+- **Not every tool is a solver.** A lookup or converter declares `panel` and draws its own
+  face, in a `.tool.tsx`. It still keeps state in the URL and still needs a worked example.
+- **`annotate` on a manifest** adds one secondary line under a readout — the AWG equivalent
+  of a cross-section — without `ToolPage` learning what it means.
+- **List values are joined by `|` in the URL**, never a comma: a comma is a decimal
+  separator on a Danish keyboard.
+- **`m` is not a parseable unit symbol** — it is the milli prefix. Length fields get metres
+  from `defaultUnit`.
+- **Reuse a relation rather than restating it.** The conductor tool takes its voltage drop
+  from `ohmsLaw`, because `V = I · R` is already written down once.
 
 ### Decisions worth not re-litigating
 
@@ -300,33 +301,36 @@ apps/web/src/
 | Fixpoint solver, given-first preference, list variables input-only, all conflicts reported | 0009 |
 | Chrome is achromatic because colour is data; warm means hot; 6 chrome + 2 semantic tokens  | 0010 |
 | Tools discovered by glob; manifests carry their own strings; hash routing, no router       | 0011 |
+| dB and AWG are functions not units; a panel tool has no relations; lists join with `\|`    | 0012 |
 
 ### How to add a relation
 
 One file in `packages/core/src/relations/library/`, then one line in `registry.ts`. The
 registry integrity tests check the rest.
 
-**Next: Phase 4 — the calculator suite.** Voltage divider (unloaded _and_ loaded, where the
-loaded case is the point), resistor power and heating, LED series resistor, resistor colour
-code, series/parallel networks, E-series finder, unit and prefix converter, battery runtime,
-conductor sizing and voltage drop.
+**Next: Phase 5 — the interactive simulators.** Build the kernel and the oscilloscope first
+and prove them with a single sine generator before touching any of the three simulators:
+fixed-timestep deterministic loop decoupled from rendering, transport controls, a shared
+`SignalBuffer` ring buffer, a canvas oscilloscope, then a virtual multimeter and logic
+analyser on the same buffer. Only then: the power bus simulator, the GPIO blink demo and the
+PWM demo.
 
-Every tool needs tests, a warning rule where one is meaningful, E-series integration where a
-component value is produced, a shareable URL, and a worked example on first visit.
+Done when all three run at 60 fps, produce identical output for identical inputs and seeds,
+and every simulator links to the calculator that computes the same quantity statically.
 
-**The Phase 4 kickoff has a gate:** implement the tools in the table order in `docs/BRIEF.md`,
-then **stop after the first two and show the diff** so the pattern can be confirmed before the
-rest.
+**Out of scope, permanently:** nodal analysis of arbitrary user-drawn circuits. Fixed
+topologies with variable parameters. Writing a nodal analysis matrix means stop and ask.
+
+**Two traps Phase 5 names directly:** brightness is never linear in duty cycle (perception is
+roughly a power law), and the power bus needs both source resistance and conductor resistance
+or it is only arithmetic.
 
 ## Known follow-ups (not blocking)
 
 - **No git remote yet.** `.github/workflows/ci.yml` has never run. Same steps as `pnpm verify`.
-- **KaTeX is 157 kB gzipped of the bundle.** The Phase 8 budget is 200 kB for the initial
-  load, so it fits, but Phase 8 should lazy-load it — nothing above the fold needs it.
+- **KaTeX is most of the 157 kB gzipped bundle.** The Phase 8 budget is 200 kB for the
+  initial load, so it fits, but Phase 8 should lazy-load it.
 - **ESLint 9 is npm-deprecated**; staying on 9 while `typescript-eslint` 8 and
   `eslint-plugin-react-hooks` 5 are aligned there. TypeScript 7 exists; repo is on 5.9.
-- `dB`/`dBm` and `mm²`/AWG are still absent, and neither fits the current unit model: dB is
-  logarithmic, mm²↔AWG is a lookup. Both are Phase 4 converter work and need a decision.
 - **Relation `steps` are declared but unused** — Phase 6's step-by-step toggle.
-- **The conflict banner prints raw numbers**, not formatted quantities. Cosmetic; fix when
-  Phase 4 gives it a tool where over-determined input is common.
+- The dev server resolves the tool glob at startup, so restart it after adding a tool file.

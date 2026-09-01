@@ -1,13 +1,21 @@
 import { quantity } from '../../quantity/quantity.js';
 import {
   AMPERE,
+  AMPERE_HOUR,
   DEGREE_CELSIUS,
+  HOUR,
   KELVIN,
   KELVIN_PER_WATT,
+  METRE,
   OHM,
+  OHM_METRE,
+  PERCENT,
+  RATIO,
+  SQUARE_MILLIMETRE,
   type Unit,
   VOLT,
   WATT,
+  WATT_HOUR,
 } from '../../quantity/units.js';
 import type { VariableDomain, VariableId, VariableSpec } from '../types.js';
 
@@ -102,6 +110,14 @@ export const VOUT_LOADED = defineVariable('VoutLoaded', 'V_{out(loaded)}', VOLT,
   domain: voltageDomain,
 });
 
+/**
+ * How far the unloaded formula is from the truth for this load. Derived only — it exists so
+ * a divider tool can state the error rather than leaving it to be inferred from two numbers.
+ */
+export const LOADING_ERROR = defineVariable('loadingError', '\\varepsilon_{load}', PERCENT, {
+  domain: { min: quantity(-100, PERCENT), max: quantity(0, PERCENT), askable: false },
+});
+
 // --- Thermal -----------------------------------------------------------------------------
 export const THETA_JA = defineVariable('thetaJA', '\\theta_{JA}', KELVIN_PER_WATT, {
   domain: {
@@ -158,4 +174,50 @@ export const R_TOTAL_SERIES = defineVariable('Rseries', 'R_{series}', OHM, {
 });
 export const R_TOTAL_PARALLEL = defineVariable('Rparallel', 'R_{parallel}', OHM, {
   domain: resistanceDomain,
+});
+
+// --- Battery runtime ---------------------------------------------------------------------
+export const Q_CAPACITY = defineVariable('Qcap', 'Q', AMPERE_HOUR, {
+  domain: { min: quantity(0.01, AMPERE_HOUR), max: quantity(200, AMPERE_HOUR), sampleScale: 'log' },
+});
+export const E_CAPACITY = defineVariable('Ecap', 'E', WATT_HOUR, {
+  domain: { min: quantity(0.05, WATT_HOUR), max: quantity(1000, WATT_HOUR), sampleScale: 'log' },
+});
+export const V_NOMINAL = defineVariable('Vnom', 'V_{nom}', VOLT, {
+  domain: { min: quantity(1.2, VOLT), max: quantity(48, VOLT) },
+});
+export const I_LOAD = defineVariable('Iload', 'I_{load}', AMPERE, {
+  domain: { min: quantity(1e-4, AMPERE), max: quantity(20, AMPERE), sampleScale: 'log' },
+});
+export const P_LOAD = defineVariable('Pload', 'P_{load}', WATT, {
+  domain: { min: quantity(1e-3, WATT), max: quantity(500, WATT), sampleScale: 'log' },
+});
+/** Fraction of nameplate capacity a real cell delivers at this load and temperature. */
+export const DERATING = defineVariable('derating', 'k', RATIO, {
+  domain: { min: quantity(0.3, RATIO), max: quantity(1, RATIO), askable: false },
+});
+export const RUNTIME = defineVariable('runtime', 't', HOUR, {
+  domain: { min: quantity(0.01, HOUR), max: quantity(10000, HOUR), sampleScale: 'log' },
+});
+
+// --- Conductor sizing --------------------------------------------------------------------
+export const RESISTIVITY = defineVariable('rho', '\\rho', OHM_METRE, {
+  domain: { min: quantity(1.5e-8, OHM_METRE), max: quantity(1e-7, OHM_METRE), askable: false },
+});
+export const LENGTH = defineVariable('L', 'L', METRE, {
+  domain: { min: quantity(0.1, METRE), max: quantity(500, METRE), sampleScale: 'log' },
+});
+export const AREA = defineVariable('A', 'A', SQUARE_MILLIMETRE, {
+  isComponentValue: false,
+  domain: {
+    min: quantity(0.05, SQUARE_MILLIMETRE),
+    max: quantity(120, SQUARE_MILLIMETRE),
+    sampleScale: 'log',
+  },
+});
+export const V_SOURCE = defineVariable('Vsource', 'V_{source}', VOLT, {
+  domain: { min: quantity(1, VOLT), max: quantity(48, VOLT) },
+});
+export const DROP_PERCENT = defineVariable('dropPercent', '\\Delta V_{\\%}', PERCENT, {
+  domain: { min: quantity(0, PERCENT), max: quantity(100, PERCENT), askable: false },
 });

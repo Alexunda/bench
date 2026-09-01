@@ -53,11 +53,24 @@ describe('tool registry', () => {
   });
 
   it.each(ALL_TOOLS)('$id has a worked example, so the form is never empty on arrival', (tool) => {
-    const keys = Object.keys(tool.example);
-    expect(keys.length).toBeGreaterThan(0);
-    for (const key of keys) {
-      expect(tool.variables, `example sets "${key}", which is not displayed`).toContain(key);
-    }
+    expect(Object.keys(tool.example).length).toBeGreaterThan(0);
+  });
+
+  it.each(ALL_TOOLS.filter((tool) => !tool.panel))(
+    '$id only seeds variables it actually displays',
+    (tool) => {
+      for (const key of Object.keys(tool.example)) {
+        expect(tool.variables, `example sets "${key}", which is not displayed`).toContain(key);
+      }
+    },
+  );
+
+  it.each(ALL_TOOLS)('$id is either a solver or a panel, never neither', (tool) => {
+    // A panel tool draws its own face and has no unknown to find, so it declares no
+    // relations. A solver tool must declare at least one, or its readout is always empty.
+    if (tool.panel) return;
+    expect(tool.relations.length, `${tool.id} has no relations and no panel`).toBeGreaterThan(0);
+    expect(tool.variables.length).toBeGreaterThan(0);
   });
 
   it('finds a tool by id and reports a miss', () => {

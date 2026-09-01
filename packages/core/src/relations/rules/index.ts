@@ -118,8 +118,52 @@ export const dividerLoadingRule: ValidationRule = {
   },
 };
 
+/**
+ * A long thin conductor turns supply voltage into heat. Installation practice keeps the drop
+ * under a few percent, because everything downstream sees what is left.
+ */
+export const conductorDropRule: ValidationRule = {
+  id: 'rule.conductorDrop',
+  severity: 'caution',
+  messageKey: 'warning.conductorDrop.high',
+  evaluate: (context) => {
+    const drop = context.value('dropPercent');
+    if (!drop) return NONE;
+
+    // dropPercent is stored in percent, so its base value is the raw ratio.
+    const percent = Math.abs(toBaseValue(drop) * 100);
+    if (!Number.isFinite(percent) || percent <= 3) return NONE;
+
+    const params = { dropPercent: formatQuantityText(drop) };
+    const variables = ['dropPercent', 'V', 'A', 'L'];
+
+    return percent > 5
+      ? [{ params, variables, severity: 'danger', messageKey: 'warning.conductorDrop.excessive' }]
+      : [{ params, variables }];
+  },
+};
+
+/**
+ * A cell does not deliver its nameplate capacity at a real load or a real temperature.
+ * Assuming it does is the most common way a battery estimate comes out optimistic.
+ */
+export const batteryDeratingRule: ValidationRule = {
+  id: 'rule.batteryDerating',
+  severity: 'caution',
+  messageKey: 'warning.batteryDerating.optimistic',
+  evaluate: (context) => {
+    const derating = context.value('derating');
+    if (!derating || !context.has('runtime')) return NONE;
+    if (toBaseValue(derating) < 1) return NONE;
+
+    return [{ params: {}, variables: ['derating', 'runtime'] }];
+  },
+};
+
 export const ALL_RULES: readonly ValidationRule[] = [
   resistorDeratingRule,
   ledCurrentRule,
   dividerLoadingRule,
+  conductorDropRule,
+  batteryDeratingRule,
 ];

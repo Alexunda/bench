@@ -1,12 +1,15 @@
 import type {
   CourseId,
   ESeriesName,
+  Quantity,
   Relation,
   RelationCategory,
   ValidationRule,
   VariableId,
   VariableSpec,
 } from '@bench/core';
+
+import type { ComponentType } from 'react';
 
 import type { Locale } from '../i18n/types.js';
 
@@ -24,6 +27,23 @@ import type { Locale } from '../i18n/types.js';
 
 export type LocalisedText = Readonly<Record<Locale, string>>;
 export type LocalisedList = Readonly<Record<Locale, readonly string[]>>;
+
+/** A named set of field values — an LED colour, a conductor material. */
+export interface ToolPreset {
+  readonly id: string;
+  readonly label: LocalisedText;
+  readonly values: Readonly<Record<string, string>>;
+}
+
+/**
+ * A tool that is not a solver draws its own face: a colour code has bands to render, a
+ * converter has no unknown to find. It still keeps its state in the URL like every other
+ * tool, so the link is shareable either way.
+ */
+export interface ToolPanelProps {
+  readonly params: Readonly<Record<string, string>>;
+  readonly onParamsChange: (next: Readonly<Record<string, string>>) => void;
+}
 
 export interface ToolManifest {
   /** URL slug. `#/ohms-law`. */
@@ -51,4 +71,22 @@ export interface ToolManifest {
   readonly example: Readonly<Record<string, string>>;
   /** Which series the E-series suggestion uses for this tool's component values. */
   readonly eSeries: ESeriesName;
+  /** Optional one-click starting points, such as an LED colour or a conductor material. */
+  readonly presets?: readonly ToolPreset[];
+  /** Set on a tool that is a lookup or a converter rather than a solver. */
+  readonly panel?: ComponentType<ToolPanelProps>;
+  /**
+   * An extra line under one readout, for a secondary reading that is not a unit conversion —
+   * the AWG equivalent of a cross-section, say. Returns a finished, localised string, so the
+   * tool keeps its strings and `ToolPage` stays ignorant of what any of them mean.
+   */
+  readonly annotate?: (context: {
+    readonly id: VariableId;
+    readonly value: Quantity;
+    readonly t: (key: string, params?: Readonly<Record<string, string | number>>) => string;
+  }) => string | undefined;
 }
+
+/** A list variable's values travel through the URL joined by this, not by a comma —
+ *  a comma is a decimal separator on a Danish keyboard. */
+export const LIST_SEPARATOR = '|';

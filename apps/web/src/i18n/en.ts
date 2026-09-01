@@ -61,6 +61,7 @@ export const en: Dictionary = {
   'variable.RL': 'Load resistance',
   'variable.R2eff': 'Lower leg with load',
   'variable.VoutLoaded': 'Output voltage, loaded',
+  'variable.loadingError': 'Error from loading',
   'variable.thetaJA': 'Thermal resistance',
   'variable.deltaT': 'Temperature rise',
   'variable.Tamb': 'Ambient temperature',
@@ -117,6 +118,8 @@ export const en: Dictionary = {
     'The lower resistor sets the fraction of the supply that reaches the tap.',
   'relation.divider.loaded.explain.R2eff':
     'The load sits in parallel with the lower resistor, so together they are smaller than either.',
+  'relation.divider.loaded.explain.loadingError':
+    'This is how far the unloaded formula is from the truth once the load is connected.',
   'relation.divider.loaded.explain.VoutLoaded':
     'With the load in place the lower leg is smaller, so the tap sits lower than the unloaded formula predicts.',
   'relation.thermal.rise.explain.deltaT':
@@ -152,4 +155,101 @@ export const en: Dictionary = {
     'This drives {If} through an LED rated {IfMax}, which is {percent}% of its maximum. Raise the series resistor.',
   'warning.dividerLoading':
     'The load is only {ratio}× the lower resistor, so the unloaded formula is misleading here: the tap actually sits {errorPercent}% away from it.',
+
+  // --- Phase 4 additions ---------------------------------------------------------------
+  'ui.addItem': 'Add resistor',
+  'ui.removeItem': 'Remove',
+
+  'ui.colourCode.bands': 'Bands',
+  'ui.colourCode.bandCount': '{count} bands',
+  'ui.colourCode.digit': 'Digit {position}',
+  'ui.colourCode.multiplier': 'Multiplier',
+  'ui.colourCode.tolerance': 'Tolerance',
+  'ui.colourCode.spread': 'Anywhere from {minimum} to {maximum}.',
+  'ui.colourCode.invalid': 'Those bands are not a valid code.',
+  'ui.colourCode.fromValue': 'Find the bands for a value',
+  'ui.colourCode.fromValueHint': 'The tolerance band stays as you set it above.',
+
+  'ui.eseriesFinder.target': 'Target resistance',
+  'ui.eseriesFinder.series': 'Series',
+  'ui.eseriesFinder.single': 'Nearest single value',
+  'ui.eseriesFinder.which': 'Which',
+  'ui.eseriesFinder.value': 'Value',
+  'ui.eseriesFinder.error': 'Error',
+  'ui.eseriesFinder.below': 'Below',
+  'ui.eseriesFinder.closest': 'Closest',
+  'ui.eseriesFinder.above': 'Above',
+  'ui.eseriesFinder.pair': 'Best two-resistor pair',
+  'ui.eseriesFinder.pairResult': 'gives {value}, off by {errorPercent}%.',
+
+  'ui.converter.value': 'Value',
+  'ui.converter.decibels': 'Decibels',
+  'ui.converter.decibelsNote':
+    'A decibel is the logarithm of a ratio, not a unit: it has no dimension, and adding two of them multiplies the underlying ratio. That is why it sits here rather than in the ladder above.',
+  'ui.converter.ratio': 'Ratio, or watts for dBm',
+  'ui.converter.asPower': 'As a power ratio',
+  'ui.converter.asAmplitude': 'As an amplitude ratio',
+  'ui.converter.asDbm': 'As {watts} referenced to 1 mW',
+  'ui.converter.gauge': 'American Wire Gauge',
+  'ui.converter.gaugeNote':
+    'AWG is a lookup, not a scale factor: the numbers run backwards and the relationship to area is exponential, so it cannot be a unit either.',
+  'ui.converter.area': 'Cross-section in mm²',
+  'ui.converter.gaugeResult':
+    '{area} is closest to AWG {gauge} — {gaugeArea}, {errorPercent}% away.',
+
+  'colour.black': 'Black',
+  'colour.brown': 'Brown',
+  'colour.red': 'Red',
+  'colour.orange': 'Orange',
+  'colour.yellow': 'Yellow',
+  'colour.green': 'Green',
+  'colour.blue': 'Blue',
+  'colour.violet': 'Violet',
+  'colour.grey': 'Grey',
+  'colour.white': 'White',
+  'colour.gold': 'Gold',
+  'colour.silver': 'Silver',
+  'colour.none': 'None',
+
+  'variable.Qcap': 'Charge capacity',
+  'variable.Ecap': 'Energy capacity',
+  'variable.Vnom': 'Nominal voltage',
+  'variable.Iload': 'Average load current',
+  'variable.Pload': 'Average load power',
+  'variable.derating': 'Usable fraction of capacity',
+  'variable.runtime': 'Runtime',
+  'variable.rho': 'Resistivity',
+  'variable.L': 'Conductor length',
+  'variable.A': 'Cross-section',
+  'variable.Vsource': 'Source voltage',
+  'variable.dropPercent': 'Voltage drop',
+
+  'relation.battery.name': 'Battery runtime',
+  'relation.battery.explain.runtimeFromCharge':
+    'A cell holds a fixed amount of charge, so the runtime is that charge divided by the current leaving it.',
+  'relation.battery.explain.runtimeFromEnergy':
+    'A cell holds a fixed amount of energy, so the runtime is that energy divided by the power drawn.',
+  'relation.battery.explain.Iload':
+    'To last that long, the load can draw no more than this on average.',
+  'relation.battery.explain.Qcap':
+    'Energy divided by the nominal voltage is the charge the cell holds.',
+  'relation.battery.explain.Ecap': 'Charge times the nominal voltage is the energy the cell holds.',
+  'relation.battery.explain.Pload': 'At the nominal voltage, that current is this much power.',
+
+  'relation.conductor.name': 'Conductor resistance',
+  'relation.conductor.explain.R':
+    'A conductor resists in proportion to its length and in inverse proportion to its cross-section.',
+  'relation.conductor.explain.A':
+    'To keep the resistance down to that, the conductor needs this cross-section.',
+  'relation.conductor.explain.L':
+    'That cross-section reaches this resistance after this much length.',
+  'relation.conductor.explain.dropPercent':
+    'What the conductor drops, as a share of what the source provides — everything downstream sees the rest.',
+
+  'warning.conductorDrop.high':
+    'The conductor drops {dropPercent} of the supply. Installation practice keeps this under 3%.',
+  'warning.conductorDrop.excessive':
+    'The conductor drops {dropPercent} of the supply. Everything downstream is running on what is left — use a larger cross-section or a shorter run.',
+  'warning.batteryDerating.optimistic':
+    'This assumes the cell delivers its full nameplate capacity. A real cell delivers less under load and at temperature, so treat this runtime as a ceiling.',
 };

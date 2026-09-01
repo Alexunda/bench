@@ -183,7 +183,7 @@ Each phase lists a goal, what to deliver, what "done" means, and what is explici
 | Resistor power and heating | P = I²R, temperature rise from a package θJA figure, derating warning |
 | LED series resistor | Vf presets per LED colour and type, supply voltage, target current, resulting dissipation, E-series snap, "what current do I actually get with the nearest standard resistor" |
 | Resistor colour code | Both directions: bands to value, value to bands. Render the bands. |
-| Series and parallel networks | Arbitrary number of resistors, mixed groups |
+| Series and parallel networks | Arbitrary number of resistors. One list, both totals side by side — *not* arbitrary nested groups, which is a topology editor and runs into trap 1. Revised during Phase 4. |
 | E-series finder | Given a target, find the best single value and the best two-resistor combination |
 | Unit and prefix converter | Free-standing, plus dB and dBm |
 | Battery runtime | Capacity in mAh or Wh, average load current, derating factor, resulting hours |

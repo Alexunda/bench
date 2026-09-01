@@ -10,7 +10,9 @@ import type { ToolManifest } from './types.js';
  * at build time, so this stays statically analysable and tree-shakeable.
  */
 
-const modules = import.meta.glob<{ readonly tool: ToolManifest }>('./*.tool.ts', { eager: true });
+const modules = import.meta.glob<{ readonly tool: ToolManifest }>(['./*.tool.ts', './*.tool.tsx'], {
+  eager: true,
+});
 
 const CATEGORY_ORDER: readonly RelationCategory[] = [
   'dc',

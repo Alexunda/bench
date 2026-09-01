@@ -66,6 +66,18 @@ export default tseslint.config(
   },
 
   {
+    /*
+     * Architecture rule 3: a tool is one file. A tool that is not a solver therefore exports
+     * both its panel component and its manifest from the same module, which is exactly what
+     * this rule warns about. The rule is right in general and wrong here.
+     */
+    files: ['apps/web/src/tools/*.tool.tsx'],
+    rules: {
+      'react-refresh/only-export-components': 'off',
+    },
+  },
+
+  {
     files: ['**/*.{js,mjs,cjs}'],
     extends: [tseslint.configs.disableTypeChecked],
     languageOptions: {

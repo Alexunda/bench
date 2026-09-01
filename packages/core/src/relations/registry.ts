@@ -1,3 +1,5 @@
+import { batteryRuntime } from './library/battery.js';
+import { conductorSizing } from './library/conductor.js';
 import { dividerLoaded, dividerUnloaded } from './library/divider.js';
 import { ledSeriesResistor } from './library/led.js';
 import { parallelNetwork, seriesNetwork } from './library/network.js';
@@ -21,6 +23,8 @@ export const ALL_RELATIONS: readonly Relation[] = [
   ledSeriesResistor,
   seriesNetwork,
   parallelNetwork,
+  batteryRuntime,
+  conductorSizing,
 ];
 
 const BY_ID = new Map<RelationId, Relation>(

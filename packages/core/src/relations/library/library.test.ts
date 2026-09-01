@@ -3,18 +3,28 @@ import { describe, expect, it } from 'vitest';
 import { quantity } from '../../quantity/quantity.js';
 import {
   AMPERE,
+  AMPERE_HOUR,
   DEGREE_CELSIUS,
+  HOUR,
   KELVIN,
   KELVIN_PER_WATT,
+  METRE,
   OHM,
+  OHM_METRE,
+  RATIO,
+  SQUARE_MILLIMETRE,
   VOLT,
   WATT,
+  WATT_HOUR,
 } from '../../quantity/units.js';
 import { expectClose } from '../../test-support/close.js';
 import { solve } from '../solver.js';
+import { batteryRuntime } from './battery.js';
+import { conductorSizing } from './conductor.js';
 import { dividerLoaded, dividerUnloaded } from './divider.js';
 import { ledSeriesResistor } from './led.js';
 import { parallelNetwork, seriesNetwork } from './network.js';
+import { ohmsLaw } from './ohm.js';
 import { resistorTemperatureRise } from './thermal.js';
 
 describe('voltage divider — unloaded', () => {
@@ -87,6 +97,37 @@ describe('voltage divider — loaded', () => {
     expectClose(outcome.values.get('Vout')!.value, 5, 1e-12);
     expectClose(outcome.values.get('R2eff')!.value, 5e3, 1e-12);
     expectClose(outcome.values.get('VoutLoaded')!.value, 10 / 3, 1e-12);
+  });
+
+  it('states how wrong the unloaded formula was, as a percentage', () => {
+    // 5 V unloaded, 3.33 V loaded: the unloaded answer is a third too high.
+    const outcome = solve({
+      relations: [dividerUnloaded, dividerLoaded],
+      given: [
+        { id: 'Vin', value: quantity(10, VOLT) },
+        { id: 'R1', value: quantity(10e3, OHM) },
+        { id: 'R2', value: quantity(10e3, OHM) },
+        { id: 'RL', value: quantity(10e3, OHM) },
+      ],
+    });
+
+    const error = outcome.values.get('loadingError')!;
+    expectClose(error.value, -100 / 3, 1e-9);
+    expect(error.unit.symbol).toBe('%');
+  });
+
+  it('reports a negligible error when the load is far larger than the lower leg', () => {
+    const outcome = solve({
+      relations: [dividerUnloaded, dividerLoaded],
+      given: [
+        { id: 'Vin', value: quantity(10, VOLT) },
+        { id: 'R1', value: quantity(10e3, OHM) },
+        { id: 'R2', value: quantity(10e3, OHM) },
+        { id: 'RL', value: quantity(10e6, OHM) },
+      ],
+    });
+
+    expect(Math.abs(outcome.values.get('loadingError')!.value)).toBeLessThan(0.1);
   });
 
   it('leaves the tap alone when the load is far larger than the lower leg', () => {
@@ -237,5 +278,92 @@ describe('resistor networks', () => {
     });
 
     expect(outcome.values.get('Rparallel')!.value).toBe(Number.POSITIVE_INFINITY);
+  });
+});
+
+describe('battery runtime', () => {
+  /*
+   * A 2000 mAh cell at 3.7 V driving 250 mA, with 80% of nameplate actually available:
+   *   2 Ah × 0.8 / 0.25 A = 6.4 h,  2 Ah × 3.7 V = 7.4 Wh,  0.25 A × 3.7 V = 0.925 W
+   * The energy route must land on the same 6.4 h, which is what makes the two consistent.
+   */
+  it('derives runtime, energy capacity and load power from a charge rating', () => {
+    const outcome = solve({
+      relations: [batteryRuntime],
+      given: [
+        { id: 'Qcap', value: quantity(2, AMPERE_HOUR) },
+        { id: 'Vnom', value: quantity(3.7, VOLT) },
+        { id: 'Iload', value: quantity(0.25, AMPERE) },
+        { id: 'derating', value: quantity(0.8, RATIO) },
+      ],
+    });
+
+    expectClose(outcome.values.get('runtime')!.value, 6.4, 1e-12);
+    expect(outcome.values.get('runtime')!.unit.symbol).toBe('h');
+    expectClose(outcome.values.get('Ecap')!.value, 7.4, 1e-12);
+    expectClose(outcome.values.get('Pload')!.value, 0.925, 1e-12);
+  });
+
+  it('reaches the same runtime from an energy rating, so the two routes agree', () => {
+    const outcome = solve({
+      relations: [batteryRuntime],
+      given: [
+        { id: 'Ecap', value: quantity(7.4, WATT_HOUR) },
+        { id: 'Pload', value: quantity(0.925, WATT) },
+        { id: 'derating', value: quantity(0.8, RATIO) },
+      ],
+    });
+
+    expectClose(outcome.values.get('runtime')!.value, 6.4, 1e-12);
+  });
+
+  it('works backwards: what load empties this cell in a working day', () => {
+    const outcome = solve({
+      relations: [batteryRuntime],
+      given: [
+        { id: 'Qcap', value: quantity(2, AMPERE_HOUR) },
+        { id: 'runtime', value: quantity(8, HOUR) },
+        { id: 'derating', value: quantity(0.8, RATIO) },
+      ],
+    });
+
+    expectClose(outcome.values.get('Iload')!.value, 0.2, 1e-12);
+  });
+});
+
+describe('conductor sizing', () => {
+  /*
+   * 20 m of 1.5 mm² copper carrying 10 A from a 12 V supply:
+   *   R = 1.724e-8 × 20 / 1.5e-6 = 0.2299 Ω,  V = 2.299 V,  which is 19.2% of the supply.
+   * The drop is the whole point: 12 V nominal arrives as under 10 V.
+   */
+  const RUN = [
+    { id: 'rho', value: quantity(1.724e-8, OHM_METRE) },
+    { id: 'L', value: quantity(20, METRE) },
+    { id: 'A', value: quantity(1.5, SQUARE_MILLIMETRE) },
+    { id: 'I', value: quantity(10, AMPERE) },
+    { id: 'Vsource', value: quantity(12, VOLT) },
+  ];
+
+  it('sizes the conductor and takes the drop from Ohm’s law, not a second formula', () => {
+    const outcome = solve({ relations: [conductorSizing, ohmsLaw], given: RUN });
+
+    expectClose(outcome.values.get('R')!.value, 0.2298667, 1e-6);
+    expectClose(outcome.values.get('V')!.value, 2.298667, 1e-6);
+    expectClose(outcome.values.get('dropPercent')!.value, 19.1556, 1e-5);
+  });
+
+  it('solves for the area a drop budget demands', () => {
+    const outcome = solve({
+      relations: [conductorSizing, ohmsLaw],
+      given: [
+        { id: 'rho', value: quantity(1.724e-8, OHM_METRE) },
+        { id: 'L', value: quantity(20, METRE) },
+        { id: 'R', value: quantity(0.06, OHM) },
+      ],
+    });
+
+    expectClose(outcome.values.get('A')!.value, 5.7467, 1e-4);
+    expect(outcome.values.get('A')!.unit.symbol).toBe('mm²');
   });
 });

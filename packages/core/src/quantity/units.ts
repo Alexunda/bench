@@ -54,10 +54,42 @@ export const HERTZ = defineUnit('hertz', 'Hz', [0, 0, -1, 0, 0]);
 export const SECOND = defineUnit('second', 's', [0, 0, 1, 0, 0]);
 export const COULOMB = defineUnit('coulomb', 'C', [0, 0, 1, 1, 0]);
 export const KELVIN = defineUnit('kelvin', 'K', [0, 0, 0, 0, 1]);
+export const JOULE = defineUnit('joule', 'J', [1, 2, -2, 0, 0]);
+export const METRE = defineUnit('metre', 'm', [0, 1, 0, 0, 0]);
+export const SQUARE_METRE = defineUnit('squareMetre', 'm²', [0, 2, 0, 0, 0]);
+export const OHM_METRE = defineUnit('ohmMetre', 'Ω·m', [1, 3, -3, -2, 0]);
 export const DEGREE_CELSIUS = defineUnit('degreeCelsius', '°C', [0, 0, 0, 0, 1], {
   toBaseOffset: 273.15,
   allowsSiPrefix: false,
 });
+/**
+ * Practical non-SI units. All share a dimension with a canonical unit, which stays canonical,
+ * so arithmetic never produces one by accident — a variable opts in by declaring it.
+ *
+ * A battery is sold in mAh or Wh and its runtime is read in hours, so those are the units the
+ * fields have to accept even though charge is coulombs and energy is joules underneath.
+ */
+export const HOUR = defineUnit('hour', 'h', [0, 0, 1, 0, 0], {
+  toBaseFactor: 3600,
+  allowsSiPrefix: false,
+});
+export const AMPERE_HOUR = defineUnit('ampereHour', 'Ah', [0, 0, 1, 1, 0], { toBaseFactor: 3600 });
+export const WATT_HOUR = defineUnit('wattHour', 'Wh', [1, 2, -2, 0, 0], { toBaseFactor: 3600 });
+/** European datasheets and DTU labs size conductors in mm², so it is the primary unit. */
+export const SQUARE_MILLIMETRE = defineUnit('squareMillimetre', 'mm²', [0, 2, 0, 0, 0], {
+  toBaseFactor: 1e-6,
+  allowsSiPrefix: false,
+});
+
+/**
+ * Percent. Shares its dimension with `RATIO`, which stays canonical, so arithmetic never
+ * produces a percent by accident — a variable opts into it by declaring it as its unit.
+ */
+export const PERCENT = defineUnit('percent', '%', DIMENSIONLESS, {
+  toBaseFactor: 0.01,
+  allowsSiPrefix: false,
+});
+
 /**
  * Thermal resistance, as printed on every package datasheet. Not canonical: arithmetic
  * never produces it, because K/W shares its dimension with nothing else worth naming.
@@ -84,6 +116,10 @@ export const CANONICAL_UNITS: readonly Unit[] = [
   SECOND,
   COULOMB,
   KELVIN,
+  JOULE,
+  METRE,
+  SQUARE_METRE,
+  OHM_METRE,
 ];
 
 const CANONICAL_BY_DIMENSION = new Map<string, Unit>();
@@ -95,7 +131,16 @@ for (const unit of CANONICAL_UNITS) {
 }
 
 /** Every unit the parser will accept, including ones arithmetic never produces. */
-export const ALL_UNITS: readonly Unit[] = [...CANONICAL_UNITS, DEGREE_CELSIUS, KELVIN_PER_WATT];
+export const ALL_UNITS: readonly Unit[] = [
+  ...CANONICAL_UNITS,
+  DEGREE_CELSIUS,
+  KELVIN_PER_WATT,
+  PERCENT,
+  HOUR,
+  AMPERE_HOUR,
+  WATT_HOUR,
+  SQUARE_MILLIMETRE,
+];
 
 /**
  * The named unit for a dimension, or `undefined` if the combination has no name in this

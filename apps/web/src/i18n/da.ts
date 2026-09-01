@@ -61,6 +61,7 @@ export const da: Dictionary = {
   'variable.RL': 'Belastningsmodstand',
   'variable.R2eff': 'Nederste ben med belastning',
   'variable.VoutLoaded': 'Udgangsspænding, belastet',
+  'variable.loadingError': 'Fejl fra belastning',
   'variable.thetaJA': 'Termisk modstand',
   'variable.deltaT': 'Temperaturstigning',
   'variable.Tamb': 'Omgivelsestemperatur',
@@ -116,6 +117,8 @@ export const da: Dictionary = {
     'Den nederste modstand bestemmer, hvor stor en del af forsyningen der når udtaget.',
   'relation.divider.loaded.explain.R2eff':
     'Belastningen ligger parallelt med den nederste modstand, så de tilsammen er mindre end hver for sig.',
+  'relation.divider.loaded.explain.loadingError':
+    'Så langt fra sandheden ligger den ubelastede formel, når belastningen er koblet på.',
   'relation.divider.loaded.explain.VoutLoaded':
     'Med belastningen på er det nederste ben mindre, så udtaget ligger lavere end den ubelastede formel forudsiger.',
   'relation.thermal.rise.explain.deltaT':
@@ -150,4 +153,100 @@ export const da: Dictionary = {
     'Dette driver {If} gennem en LED med maksimum {IfMax}, altså {percent}% af grænsen. Forøg seriemodstanden.',
   'warning.dividerLoading':
     'Belastningen er kun {ratio}× den nederste modstand, så den ubelastede formel er misvisende her: udtaget ligger reelt {errorPercent}% fra den.',
+
+  // --- Fase 4 ---------------------------------------------------------------------------
+  'ui.addItem': 'Tilføj modstand',
+  'ui.removeItem': 'Fjern',
+
+  'ui.colourCode.bands': 'Ringe',
+  'ui.colourCode.bandCount': '{count} ringe',
+  'ui.colourCode.digit': 'Ciffer {position}',
+  'ui.colourCode.multiplier': 'Multiplikator',
+  'ui.colourCode.tolerance': 'Tolerance',
+  'ui.colourCode.spread': 'Alt fra {minimum} til {maximum}.',
+  'ui.colourCode.invalid': 'De ringe er ikke en gyldig kode.',
+  'ui.colourCode.fromValue': 'Find ringene til en værdi',
+  'ui.colourCode.fromValueHint': 'Toleranceringen bliver som du satte den ovenfor.',
+
+  'ui.eseriesFinder.target': 'Ønsket modstand',
+  'ui.eseriesFinder.series': 'Række',
+  'ui.eseriesFinder.single': 'Nærmeste enkeltværdi',
+  'ui.eseriesFinder.which': 'Hvilken',
+  'ui.eseriesFinder.value': 'Værdi',
+  'ui.eseriesFinder.error': 'Afvigelse',
+  'ui.eseriesFinder.below': 'Under',
+  'ui.eseriesFinder.closest': 'Nærmeste',
+  'ui.eseriesFinder.above': 'Over',
+  'ui.eseriesFinder.pair': 'Bedste par af to modstande',
+  'ui.eseriesFinder.pairResult': 'giver {value}, {errorPercent}% fra målet.',
+
+  'ui.converter.value': 'Værdi',
+  'ui.converter.decibels': 'Decibel',
+  'ui.converter.decibelsNote':
+    'En decibel er logaritmen til et forhold, ikke en enhed: den har ingen dimension, og lægger man to sammen, ganges de underliggende forhold. Derfor står den her og ikke i stigen ovenfor.',
+  'ui.converter.ratio': 'Forhold, eller watt for dBm',
+  'ui.converter.asPower': 'Som effektforhold',
+  'ui.converter.asAmplitude': 'Som amplitudeforhold',
+  'ui.converter.asDbm': 'Som {watts} i forhold til 1 mW',
+  'ui.converter.gauge': 'American Wire Gauge',
+  'ui.converter.gaugeNote':
+    'AWG er et opslag, ikke en skalafaktor: numrene går baglæns, og sammenhængen med arealet er eksponentiel, så den kan heller ikke være en enhed.',
+  'ui.converter.area': 'Tværsnit i mm²',
+  'ui.converter.gaugeResult':
+    '{area} ligger tættest på AWG {gauge} — {gaugeArea}, {errorPercent}% derfra.',
+
+  'colour.black': 'Sort',
+  'colour.brown': 'Brun',
+  'colour.red': 'Rød',
+  'colour.orange': 'Orange',
+  'colour.yellow': 'Gul',
+  'colour.green': 'Grøn',
+  'colour.blue': 'Blå',
+  'colour.violet': 'Violet',
+  'colour.grey': 'Grå',
+  'colour.white': 'Hvid',
+  'colour.gold': 'Guld',
+  'colour.silver': 'Sølv',
+  'colour.none': 'Ingen',
+
+  'variable.Qcap': 'Ladningskapacitet',
+  'variable.Ecap': 'Energikapacitet',
+  'variable.Vnom': 'Nominel spænding',
+  'variable.Iload': 'Gennemsnitlig belastningsstrøm',
+  'variable.Pload': 'Gennemsnitlig belastningseffekt',
+  'variable.derating': 'Brugbar andel af kapaciteten',
+  'variable.runtime': 'Driftstid',
+  'variable.rho': 'Resistivitet',
+  'variable.L': 'Lederlængde',
+  'variable.A': 'Tværsnit',
+  'variable.Vsource': 'Kildespænding',
+  'variable.dropPercent': 'Spændingsfald',
+
+  'relation.battery.name': 'Batterilevetid',
+  'relation.battery.explain.runtimeFromCharge':
+    'En celle rummer en bestemt ladning, så driftstiden er den ladning divideret med strømmen ud af den.',
+  'relation.battery.explain.runtimeFromEnergy':
+    'En celle rummer en bestemt energi, så driftstiden er den energi divideret med den trukne effekt.',
+  'relation.battery.explain.Iload':
+    'Skal den holde så længe, må belastningen i gennemsnit ikke trække mere end dette.',
+  'relation.battery.explain.Qcap':
+    'Energi divideret med den nominelle spænding er den ladning, cellen rummer.',
+  'relation.battery.explain.Ecap':
+    'Ladning gange den nominelle spænding er den energi, cellen rummer.',
+  'relation.battery.explain.Pload': 'Ved den nominelle spænding svarer den strøm til denne effekt.',
+
+  'relation.conductor.name': 'Ledermodstand',
+  'relation.conductor.explain.R':
+    'En leder gør modstand proportionalt med sin længde og omvendt proportionalt med sit tværsnit.',
+  'relation.conductor.explain.A': 'Skal modstanden holdes dernede, kræver lederen dette tværsnit.',
+  'relation.conductor.explain.L': 'Med det tværsnit nås den modstand efter denne længde.',
+  'relation.conductor.explain.dropPercent':
+    'Det lederen taber, som andel af det kilden leverer — alt længere nede ser resten.',
+
+  'warning.conductorDrop.high':
+    'Lederen taber {dropPercent} af forsyningen. I praksis holder man sig under 3%.',
+  'warning.conductorDrop.excessive':
+    'Lederen taber {dropPercent} af forsyningen. Alt længere nede kører på det, der er tilbage — brug større tværsnit eller kortere træk.',
+  'warning.batteryDerating.optimistic':
+    'Dette regner med, at cellen leverer hele sin mærkekapacitet. En rigtig celle leverer mindre under belastning og ved temperatur, så betragt driftstiden som et loft.',
 };

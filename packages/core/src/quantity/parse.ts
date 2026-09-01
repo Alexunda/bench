@@ -3,19 +3,25 @@ import { PARSE_PREFIXES } from './prefixes.js';
 import { type Quantity, quantity } from './quantity.js';
 import {
   AMPERE,
+  AMPERE_HOUR,
   COULOMB,
   DEGREE_CELSIUS,
   FARAD,
   HENRY,
   HERTZ,
+  HOUR,
+  JOULE,
   KELVIN,
   KELVIN_PER_WATT,
   OHM,
   RATIO,
   SECOND,
+  SQUARE_METRE,
+  SQUARE_MILLIMETRE,
   type Unit,
   VOLT,
   WATT,
+  WATT_HOUR,
 } from './units.js';
 
 /**
@@ -87,7 +93,19 @@ const UNITS_BY_SYMBOL: ReadonlyMap<string, Unit> = new Map([
   ['K', KELVIN],
   ['°C', DEGREE_CELSIUS],
   ['K/W', KELVIN_PER_WATT],
+  ['J', JOULE],
+  ['Ah', AMPERE_HOUR],
+  ['Wh', WATT_HOUR],
+  ['h', HOUR],
+  ['mm²', SQUARE_MILLIMETRE],
+  ['m²', SQUARE_METRE],
 ]);
+
+/*
+ * `m` is deliberately absent: it has meant the milli prefix since Phase 1, and `500m` in a
+ * current field must stay 500 mA. A length field supplies METRE as its `defaultUnit`, so a
+ * bare number still lands in metres.
+ */
 
 /** Spelled-out forms. Only applied to multi-character text, so `f` stays femto. */
 const UNIT_ALIASES: ReadonlyMap<string, Unit> = new Map([
@@ -139,7 +157,7 @@ const INFIX = /^(\d*)([A-Za-zµμ])(\d+)(.*)$/;
 const STANDARD = /^(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?\s*(.*)$/;
 // The solidus is allowed only so compound symbols like `K/W` reach the unit table;
 // a stray one still fails, because the digits either side are not letters.
-const LETTERS_ONLY = /^[A-Za-zµμΩ°%/]*$/;
+const LETTERS_ONLY = /^[A-Za-zµμΩ°%/·²]*$/;
 const DANGLING_EXPONENT = /^[eE][+-]?$/;
 
 interface Magnitude {

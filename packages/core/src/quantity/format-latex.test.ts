@@ -8,6 +8,7 @@ import {
   FARAD,
   KELVIN_PER_WATT,
   OHM,
+  PERCENT,
   RATIO,
   type Unit,
   VOLT,
@@ -20,6 +21,7 @@ describe('unitToLatex', () => {
     { unit: DEGREE_CELSIUS, latex: '{}^{\\circ}\\mathrm{C}', why: 'the degree sign needs a macro' },
     { unit: KELVIN_PER_WATT, latex: '\\mathrm{K/W}', why: 'compound symbol stays intact' },
     { unit: RATIO, latex: '', why: 'dimensionless has nothing to render' },
+    { unit: PERCENT, latex: '\\%', why: 'percent must be escaped — it comments out the line' },
   ])('$unit.symbol → $latex ($why)', ({ unit, latex }: { unit: Unit; latex: string }) => {
     expect(unitToLatex(unit)).toBe(latex);
   });
