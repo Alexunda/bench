@@ -77,11 +77,21 @@ Never install into whatever environment happens to be active.
 
 ## Stack
 
-Vite + React + TypeScript (strict) · pnpm workspaces (`packages/core`, `apps/web`) ·
-Tailwind with design tokens as CSS variables · Vitest + `@testing-library/react` ·
-KaTeX for formulas · Canvas for per-frame signals (scope), SVG for static diagrams ·
-Zustand for state, URL hash for shareable tool state, localStorage for preferences ·
-`vite-plugin-pwa` · GitHub Actions (lint, typecheck, test, build on every push).
+**Installed and in use.** `packages/core` has **zero** runtime dependencies, by rule.
+
+| Where      | What                                                                                                                                                                       |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| both       | TypeScript 5.9 strict · Vitest · ESLint 9 flat config · Prettier · pnpm 11 workspaces                                                                                      |
+| `apps/web` | Vite 7 · React 19 · Tailwind 4 (`@theme`, tokens as CSS variables) · KaTeX · Zustand · IBM Plex Sans/Mono self-hosted via `@fontsource` · jsdom + `@testing-library/react` |
+
+**Named in the brief but NOT installed yet** — do not assume these exist:
+
+- `vite-plugin-pwa`. Offline and installability are Phase 8.
+- Any canvas, animation or state-machine library. Phase 5 writes its own; ask first if that
+  turns out to be wrong.
+
+Routing is hand-rolled hash routing, not a router (ADR 0011). Tool state lives in the URL;
+`localStorage` holds only theme and locale.
 
 **Never add a dependency without asking first.** Justify it in one line.
 
@@ -102,6 +112,9 @@ Built in core _before_ any calculator, because every calculator depends on it:
   5%, divider load within 10× of the lower leg, …). Rules live in core and are tested.
 
 ## Design direction
+
+**Settled in Phase 3 — `docs/DESIGN.md` holds the palette, the type pairing, the layout and
+the reasoning for every value. Read it before changing anything visual.** The summary:
 
 Bench instrument, not dashboard: dense, legible, high-contrast, monospace numerals,
 precisely aligned digits. **Numbers are the hero of every screen.**
@@ -155,31 +168,45 @@ precisely aligned digits. **Numbers are the hero of every screen.**
 ```
 Electro/                        # folder name kept; packages are scoped @bench/*
 ├── CLAUDE.md                   # this file — read at the start of every session
-├── README.md
 ├── package.json                # workspace root: scripts only, no app code
-├── pnpm-workspace.yaml
 ├── tsconfig.base.json          # strict options, shared by every package
 ├── eslint.config.js            # flat config; enforces core purity
-├── .prettierrc.json
-├── .nvmrc                      # Node LTS pin, read by CI
-├── scripts/
-│   └── check-core-purity.mjs   # asserts core has zero runtime dependencies
+├── .nvmrc                      # Node LTS pin (24), read by CI
+├── .claude/launch.json         # dev server config for the preview tooling
+├── scripts/check-core-purity.mjs
 ├── .github/workflows/ci.yml
 ├── docs/
 │   ├── BRIEF.md                # the full spec and phase plan
-│   ├── DESIGN.md               # palette, type, layout + justification (stub until Phase 3)
-│   └── adr/                    # one short file per non-obvious decision
-├── packages/core/              # pure TS: units, parser, E-series, relations, solver, rules
-│   ├── src/
-│   ├── tsconfig.json           # typecheck scope (src + vitest.config.ts)
-│   ├── tsconfig.build.json     # emit scope (src only, tests excluded)
-│   └── vitest.config.ts
-└── apps/web/                   # Vite + React: registry, shell, components, locales
-    ├── src/
-    │   ├── App.tsx             # Phase 0 placeholder, replaced by the Phase 3 shell
-    │   └── styles/tokens.css   # token contract; real palette is Phase 3
-    ├── index.html
-    └── vite.config.ts          # Vite + Vitest (jsdom) in one file
+│   ├── DESIGN.md               # palette, type, layout + the reasoning for every value
+│   └── adr/                    # 0001–0012
+├── packages/core/src/          # pure TS, zero runtime dependencies
+│   ├── quantity/               # dimension, units, Quantity, arithmetic, prefixes,
+│   │                           #   parse, format, format-latex
+│   ├── eseries/                # series tables, nearest lookup, two-resistor search
+│   ├── relations/
+│   │   ├── types.ts            # Relation, Solution, Derivation, ValidationRule, SolveOutcome
+│   │   ├── latex.ts solver.ts validation.ts registry.ts
+│   │   ├── library/            # ohm, divider, thermal, led, network, battery, conductor,
+│   │   │                       #   variables.ts (every VariableSpec lives here)
+│   │   └── rules/index.ts      # ALL_RULES
+│   ├── colourcode/             # band table + encode/decode        ─┐ deliberately NOT
+│   ├── decibel/                # dB, dB(amplitude), dBm             ├─ relations or units
+│   ├── conductor/awg.ts        # AWG lookup, copper/aluminium ρ    ─┘  (ADR 0012)
+│   └── test-support/close.ts   # expectClose — excluded from coverage
+└── apps/web/src/
+    ├── styles/tokens.css       # the real palette, both themes
+    ├── i18n/                   # da.ts, en.ts, types.ts, locale.ts, LocaleProvider.tsx
+    ├── state/preferences.ts    # zustand: theme + locale only
+    ├── routing/hash.ts         # hand-rolled; route AND tool state in one URL
+    ├── tools/
+    │   ├── types.ts            # ToolManifest
+    │   ├── registry.ts         # import.meta.glob over *.tool.ts and *.tool.tsx
+    │   ├── ToolPage.tsx        # renders ANY manifest
+    │   └── *.tool.ts(x)        # ten tools, one file each
+    ├── components/             # Readout, NumericField, ListField, DerivationPanel,
+    │                           #   WarningBanner, ESeriesChip, Rail, CommandPalette,
+    │                           #   AppShell, Math
+    └── test-support/           # render.tsx (renderWithLocale), setup.ts (cleanup)
 ```
 
 ## Commands
@@ -251,6 +278,46 @@ The dev server resolves the tool glob at startup, so restart it after adding a f
 
 ---
 
+## Testing conventions
+
+Accumulated the hard way. Ignoring these produces failures that look like product bugs.
+
+- **`expectClose`, never `toBeCloseTo`.** `toBeCloseTo` is absolute, and assertions here span
+  1e-12 F to 1e12 Ω. `packages/core/src/test-support/close.ts`.
+- **Web tests render through `renderWithLocale`** (`apps/web/src/test-support/render.tsx`),
+  which resets preferences and supplies the locale provider.
+- **Cleanup is explicit.** Testing Library's auto-cleanup only runs with `globals: true`,
+  which this project does not use, so `test-support/setup.ts` calls `afterEach(cleanup)`.
+  Without it every query finds several matches.
+- **jsdom needs a real origin** for `localStorage`; `vite.config.ts` sets one. The
+  preferences store also degrades to memory, because private windows and webviews can leave
+  `localStorage` missing or make the accessor throw.
+- **A readout splits its number across nodes.** `24.0 Ω` is `24`, `.0` and `Ω` in separate
+  spans, so `getByText('24.0')` never matches. Query the integer slot.
+- **Units usually appear twice** — once in the readout, once inside the rendered formula —
+  so reach for `getAllByText` unless you mean uniqueness.
+- **Locale keys must exist in both dictionaries.** `dictionaries.test.ts` enumerates every
+  key core can emit, asserts both languages define it, and fails if the two key sets diverge
+  or if a prose key is identical in both.
+
+## Gotchas that have already cost time
+
+- **`%` is LaTeX's comment character.** `\mathrm{%}` silently swallows the rest of a formula.
+  `format-latex.ts` escapes it; anything new that reaches KaTeX must too.
+- **`ch` column widths resolve against the element they are declared on.** Declared on a
+  container in the sans face while the digits render larger in mono, the readout columns come
+  out far too narrow and the unit lands on the last digit.
+- **The tool glob resolves when the dev server starts.** Restart it after adding a tool file,
+  or the new tool silently does not exist.
+- **jsdom returns `null` from `canvas.getContext('2d')`.** Canvas rendering cannot be tested
+  in the current setup; `requestAnimationFrame` does exist. Put the logic somewhere pure and
+  test that instead.
+- **The global `prefers-reduced-motion` rule in `index.css` only zeroes CSS animations and
+  transitions.** It does not touch canvas or rAF, so anything drawing frames has to honour
+  the preference itself.
+- **Floating point shows up in goldens.** `0.045² × 100` formats as 202 mW, not 203. Prefer
+  example values that are exact.
+
 ## Status
 
 **Phase 4 complete** (2026-08-29). Phases 0-3 complete (2026-08-28 / 29).
@@ -308,22 +375,70 @@ The dev server resolves the tool glob at startup, so restart it after adding a f
 One file in `packages/core/src/relations/library/`, then one line in `registry.ts`. The
 registry integrity tests check the rest.
 
-**Next: Phase 5 — the interactive simulators.** Build the kernel and the oscilloscope first
-and prove them with a single sine generator before touching any of the three simulators:
-fixed-timestep deterministic loop decoupled from rendering, transport controls, a shared
-`SignalBuffer` ring buffer, a canvas oscilloscope, then a virtual multimeter and logic
-analyser on the same buffer. Only then: the power bus simulator, the GPIO blink demo and the
-PWM demo.
+**Next: Phase 5 — the interactive simulators.** The kickoff: build the kernel and the
+oscilloscope first and prove them with a single sine generator before touching any of the
+three simulators. Then the power bus, the GPIO blink demo and the PWM demo.
 
 Done when all three run at 60 fps, produce identical output for identical inputs and seeds,
 and every simulator links to the calculator that computes the same quantity statically.
 
+### What Phase 5 needs to know before it starts
+
+**Where the kernel goes.** The simulation belongs in `packages/core` — pure, deterministic,
+testable — and the render driver belongs in `apps/web`. That split is not optional: core has
+zero runtime dependencies and no platform access. Concretely:
+
+- **A step function takes `dt` as a parameter and never reads a clock.** `performance.now()`
+  and `requestAnimationFrame` are not caught by `check-core-purity.mjs` (it greps for
+  `document.` and `window.`), so this one is a convention rather than an enforced rule. Keep
+  it anyway, or the kernel stops being testable and stops being deterministic.
+- **Determinism means no bare `Math.random()`.** Anything stochastic needs a seeded PRNG in
+  core, so "identical output for identical inputs and seeds" is a property a test can assert.
+- **`SignalBuffer` belongs in core too.** It is a ring buffer, the scope, multimeter and
+  logic analyser all read from it, and it has nothing to do with the DOM.
+
+**A simulator is almost certainly a panel tool.** It has no unknown to solve for, so it
+declares `panel` in a `.tool.tsx` rather than relations — same as the colour code and the
+converter. It still keeps its state in the URL and still needs a worked example. ESLint's
+Fast Refresh rule is already waived for that glob.
+
+**The trace colours are already reserved for this phase.** ADR 0010 keeps the four DSO
+channel hues — yellow, cyan, magenta, green — free precisely so the scope can use them, and
+that is _why_ the interface chrome is achromatic. Do not spend them on UI. Canvas cannot read
+CSS custom properties directly: use `getComputedStyle(document.documentElement)
+.getPropertyValue('--color-…')`, and re-read on a theme change.
+
+**Reduced motion is this phase's one exception, and it is not automatic.** The brief says
+simulator animation is the only motion that matters, but the global rule in `index.css` only
+zeroes CSS animations and transitions — canvas and rAF are untouched. The render loop has to
+check the preference itself.
+
+**Canvas is untestable in jsdom** (`getContext('2d')` returns `null`). Test the kernel, and
+make the canvas component tolerate a null context rather than assuming one.
+
+**Reuse what core already has, rather than restating it.** The power bus brief calls for
+source resistance _and_ conductor resistance — `conductorSizing` already computes ρL/A and
+`ohmsLaw` already computes the drop, so a bus segment is those two relations with different
+parameters, not new arithmetic. Trap 3 applies to simulators exactly as it does to
+calculators.
+
+**Linking a simulator to its calculator** is a hash link with the tool's id. The ten stable
+ids: `ohms-law`, `voltage-divider`, `resistor-power`, `led-resistor`, `colour-code`,
+`resistor-network`, `eseries-finder`, `unit-converter`, `battery-runtime`, `conductor-drop`.
+State goes in the query part, e.g. `#/led-resistor?Vs=5V&Vf=2.1V&If=20m`.
+
+**Two traps the brief names for this phase specifically:**
+
+1. **Brightness is never linear in duty cycle.** Perception is roughly a power law, and a
+   linear model teaches the wrong thing.
+2. **The power bus needs both source resistance and conductor resistance.** Without them the
+   tool is arithmetic; with them it teaches something. Both are required.
+
 **Out of scope, permanently:** nodal analysis of arbitrary user-drawn circuits. Fixed
 topologies with variable parameters. Writing a nodal analysis matrix means stop and ask.
 
-**Two traps Phase 5 names directly:** brightness is never linear in duty cycle (perception is
-roughly a power law), and the power bus needs both source resistance and conductor resistance
-or it is only arithmetic.
+**Ask before adding a dependency.** Nothing in the current stack does canvas drawing,
+animation or state machines for you, and the brief's answer to all three is "write it".
 
 ## Known follow-ups (not blocking)
 
