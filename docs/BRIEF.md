@@ -216,6 +216,10 @@ Each phase lists a goal, what to deliver, what "done" means, and what is explici
 
 **Done when:** All three run at 60 fps, produce identical output for identical inputs and seeds, and every simulator links to the calculator that computes the same quantity statically.
 
+One exception, found when planning the phase: the PWM demo's RC low-pass case has no calculator to link to, because RC time constants and filters are Phase 7. The LED and motor cases link to `led-resistor` and `ohms-law`; the RC link is added when Phase 7 builds the RC tool.
+
+"Identical output for identical inputs and seeds" is a claim about a fixed number of kernel steps, not about the render loop. The real-time driver takes however many steps the last frame's duration bought, which depends on frame timing and so cannot be identical run to run. The determinism tests assert on `advance(n)`.
+
 **Out of scope:** Nodal analysis of arbitrary user-drawn circuits. Each simulator has a fixed topology with variable parameters. A general circuit solver is a separate project.
 
 > **Kickoff:** Phase 5 from `docs/BRIEF.md`. Build the kernel and the oscilloscope first and prove them with a single sine generator before touching any of the three simulators.
@@ -261,6 +265,8 @@ Each phase lists a goal, what to deliver, what "done" means, and what is explici
 - Zener shunt regulator
 
 **Done when:** No file in `packages/core` outside the new relation files was modified. If any shared file had to change, note in the ADR why the abstraction leaked.
+
+Two Phase 5 dependencies to honour here: the PWM demo computes an RC corner frequency, `1/(2πRC)`, itself because no RC relation existed yet (ADR 0014). When this phase adds RC relations, the demo must take the corner from them, and its RC case must gain the calculator link it was deliberately left without.
 
 > **Kickoff:** Phase 7 from `docs/BRIEF.md`. Before implementing, tell me which of these do not fit the existing `Relation` model and why.
 

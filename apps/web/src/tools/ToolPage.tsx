@@ -85,7 +85,9 @@ export function ToolPage({
       if (spec.arity === 'list') {
         const entries = splitList(params[id])
           .map((entry) =>
-            entry.trim() === '' ? undefined : parseQuantity(entry, { defaultUnit: spec.unit }),
+            entry.trim() === ''
+              ? undefined
+              : parseQuantity(entry, { defaultUnit: spec.unit, expectedUnit: spec.unit }),
           )
           .filter((result) => result !== undefined);
 
@@ -98,7 +100,7 @@ export function ToolPage({
       const raw = params[id];
       if (!raw || raw.trim() === '') continue;
 
-      const parsed = parseQuantity(raw, { defaultUnit: spec.unit });
+      const parsed = parseQuantity(raw, { defaultUnit: spec.unit, expectedUnit: spec.unit });
       if (parsed.ok) given.push({ id, value: parsed.quantity });
       else errors.add(id);
     }

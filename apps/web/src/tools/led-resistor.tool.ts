@@ -1,11 +1,13 @@
 import { ledCurrentRule, ledSeriesResistor, variables } from '@bench/core';
 
+import { LED_PRESETS } from './presets/led.js';
 import type { ToolManifest } from './types.js';
 
 /**
  * The presets are the point of the colour buttons: a forward voltage is a property of the
  * chemistry, not something a first-year student should be expected to remember. Picking a
- * colour fills in both Vf and the absolute maximum the current rule checks against.
+ * colour fills in both Vf and the absolute maximum the current rule checks against. They are
+ * shared with the GPIO and PWM simulators, so all three agree on what a red LED is.
  */
 export const tool: ToolManifest = {
   id: 'led-resistor',
@@ -24,19 +26,7 @@ export const tool: ToolManifest = {
   rules: [ledCurrentRule],
   variables: ['Vs', 'Vf', 'If', 'Rs', 'Ps', 'IfMax'],
   parameters: [variables.I_FORWARD_MAX],
-  presets: [
-    { id: 'red', label: { da: 'Rød', en: 'Red' }, values: { Vf: '1.8V', IfMax: '20m' } },
-    { id: 'amber', label: { da: 'Ravgul', en: 'Amber' }, values: { Vf: '2.0V', IfMax: '20m' } },
-    { id: 'yellow', label: { da: 'Gul', en: 'Yellow' }, values: { Vf: '2.1V', IfMax: '20m' } },
-    { id: 'green', label: { da: 'Grøn', en: 'Green' }, values: { Vf: '2.2V', IfMax: '20m' } },
-    { id: 'blue', label: { da: 'Blå', en: 'Blue' }, values: { Vf: '3.2V', IfMax: '20m' } },
-    { id: 'white', label: { da: 'Hvid', en: 'White' }, values: { Vf: '3.2V', IfMax: '20m' } },
-    {
-      id: 'infrared',
-      label: { da: 'Infrarød', en: 'Infrared' },
-      values: { Vf: '1.4V', IfMax: '50m' },
-    },
-  ],
+  presets: LED_PRESETS,
   // A 2.1 V yellow LED at 20 mA from 5 V wants 145 Ω, which nobody sells.
   example: { Vs: '5V', Vf: '2.1V', If: '20m', IfMax: '20m' },
   eSeries: 'E24',

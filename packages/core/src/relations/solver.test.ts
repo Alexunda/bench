@@ -4,7 +4,7 @@ import { quantity } from '../quantity/quantity.js';
 import { AMPERE, OHM, type Unit, VOLT, WATT } from '../quantity/units.js';
 import { expectClose } from '../test-support/close.js';
 import { ohmsLaw } from './library/ohm.js';
-import { solve } from './solver.js';
+import { requireSolved, solve } from './solver.js';
 import type { VariableId } from './types.js';
 
 /**
@@ -182,5 +182,31 @@ describe('partial and over-determined input', () => {
     });
 
     expect(outcome.conflicts.map((conflict) => conflict.id).sort()).toEqual(['I', 'R', 'V']);
+  });
+});
+
+describe('requireSolved', () => {
+  it('hands back a value the relations did produce', () => {
+    const outcome = solve({
+      relations: [ohmsLaw],
+      given: [
+        { id: 'V', value: quantity(12, VOLT) },
+        { id: 'R', value: quantity(24, OHM) },
+      ],
+    });
+    expectClose(requireSolved(outcome, 'I').value, 0.5);
+  });
+
+  it('throws rather than inventing a zero for a value they could not reach', () => {
+    const outcome = solve({
+      relations: [ohmsLaw],
+      given: [{ id: 'V', value: quantity(12, VOLT) }],
+    });
+    expect(() => requireSolved(outcome, 'I')).toThrow(/left unsolved/);
+  });
+
+  it('says so when the variable is not in the relations at all', () => {
+    const outcome = solve({ relations: [ohmsLaw], given: [] });
+    expect(() => requireSolved(outcome, 'Vf')).toThrow(/not in these relations/);
   });
 });

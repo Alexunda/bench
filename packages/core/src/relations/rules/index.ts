@@ -144,6 +144,83 @@ export const conductorDropRule: ValidationRule = {
 };
 
 /**
+ * The brief's own example of a rule: a bus that sags more than a few percent is starving
+ * whatever hangs off its far end. Caution from 60% of the tolerance, danger past it — the
+ * same shape as the conductor-drop rule's 3% and 5%, scaled to whatever tolerance was set.
+ *
+ * It names the worst tap by letter rather than by a word, so the message reads the same
+ * whichever language the dictionaries are in.
+ */
+export const busSagRule: ValidationRule = {
+  id: 'rule.busSag',
+  severity: 'caution',
+  messageKey: 'warning.busSag.approaching',
+  evaluate: (context) => {
+    const nominal = context.value('Vnominal');
+    const limit = context.value('sagLimit');
+    const taps = context.list('Vtaps');
+    if (!nominal || !limit || !taps || taps.length === 0) return NONE;
+
+    const supply = toBaseValue(nominal);
+    const allowed = toBaseValue(limit);
+    if (!(supply > 0) || !(allowed > 0)) return NONE;
+
+    let worst = 0;
+    let lowest = taps[0] as (typeof taps)[number];
+    taps.forEach((tap, index) => {
+      if (toBaseValue(tap) < toBaseValue(lowest)) {
+        lowest = tap;
+        worst = index;
+      }
+    });
+
+    const sag = (supply - toBaseValue(lowest)) / supply;
+    if (!Number.isFinite(sag) || sag < allowed * 0.6) return NONE;
+
+    const params = {
+      tap: String.fromCharCode(65 + worst),
+      V: formatQuantityText(lowest),
+      sag: (sag * 100).toFixed(1),
+      limit: formatQuantityText(limit),
+    };
+    const variables = ['Vtaps', 'Vnominal', 'sagLimit'];
+
+    return sag > allowed
+      ? [{ params, variables, severity: 'danger', messageKey: 'warning.busSag.exceeded' }]
+      : [{ params, variables }];
+  },
+};
+
+/**
+ * A PWM filter whose corner is not well below the PWM frequency passes the PWM straight
+ * through. The ripple is roughly proportional to the corner over the frequency, so under a
+ * decade of separation it stops being a small correction and becomes part of the output.
+ */
+export const pwmFilterRule: ValidationRule = {
+  id: 'rule.pwmFilter',
+  severity: 'caution',
+  messageKey: 'warning.pwmFilter.close',
+  evaluate: (context) => {
+    const separation = context.value('separation');
+    const ripple = context.value('ripple');
+    const supply = context.value('Vs');
+    if (!separation || !ripple || !supply) return NONE;
+
+    const ratio = toBaseValue(separation);
+    const volts = toBaseValue(supply);
+    if (!(ratio > 0) || ratio >= 10 || !(volts > 0)) return NONE;
+
+    const params = {
+      ratio: ratio.toFixed(1),
+      ripple: formatQuantityText(ripple),
+      percent: ((toBaseValue(ripple) / volts) * 100).toFixed(0),
+    };
+    const variables = ['separation', 'ripple'];
+    return ratio < 3 ? [{ params, variables, severity: 'danger' }] : [{ params, variables }];
+  },
+};
+
+/**
  * A cell does not deliver its nameplate capacity at a real load or a real temperature.
  * Assuming it does is the most common way a battery estimate comes out optimistic.
  */
@@ -166,4 +243,6 @@ export const ALL_RULES: readonly ValidationRule[] = [
   dividerLoadingRule,
   conductorDropRule,
   batteryDeratingRule,
+  busSagRule,
+  pwmFilterRule,
 ];

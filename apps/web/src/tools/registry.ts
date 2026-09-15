@@ -22,6 +22,8 @@ const CATEGORY_ORDER: readonly RelationCategory[] = [
   'semiconductor',
   'ac',
   'digital',
+  // Last, because a simulator is where you go after the arithmetic, not instead of it.
+  'simulation',
 ];
 
 function categoryRank(category: RelationCategory): number {

@@ -24,7 +24,10 @@ function ESeriesFinderPanel({ params, onParamsChange }: ToolPanelProps) {
   const target = params['target'] ?? '';
   const series = (params['series'] ?? 'E24') as ESeriesName;
 
-  const parsed = target.trim() === '' ? undefined : parseQuantity(target, { defaultUnit: OHM });
+  const parsed =
+    target.trim() === ''
+      ? undefined
+      : parseQuantity(target, { defaultUnit: OHM, expectedUnit: OHM });
   const value = parsed?.ok === true ? parsed.quantity.value : undefined;
   const usable = value !== undefined && Number.isFinite(value) && value > 0;
 

@@ -17,8 +17,13 @@ export type VariableId = string;
 export type RelationId = string;
 export type CourseId = '34600' | '02138' | '02002' | '30010';
 
+/**
+ * `simulation` holds the tools that run rather than solve. They are a different kind of
+ * thing from a calculator and the rail is how you find them, so they get their own group
+ * rather than being scattered through `power` and `digital`.
+ */
 export type RelationCategory =
-  'dc' | 'power' | 'network' | 'thermal' | 'semiconductor' | 'ac' | 'digital';
+  'dc' | 'power' | 'network' | 'thermal' | 'semiconductor' | 'ac' | 'digital' | 'simulation';
 
 // ---------------------------------------------------------------------------------------
 // Variables

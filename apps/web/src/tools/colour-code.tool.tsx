@@ -124,7 +124,7 @@ function ColourCodePanel({ params, onParamsChange }: ToolPanelProps) {
   // The other direction: a value the user has, turned into the stripes to look for.
   const target = params['target'] ?? '';
   const setTarget = (next: string) => {
-    const parsed = parseQuantity(next, { defaultUnit: OHM });
+    const parsed = parseQuantity(next, { defaultUnit: OHM, expectedUnit: OHM });
     const updated: Record<string, string> = { ...params, target: next };
 
     if (parsed.ok && decoded) {

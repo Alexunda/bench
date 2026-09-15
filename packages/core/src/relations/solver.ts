@@ -33,6 +33,26 @@ import { evaluateRules, makeValidationContext } from './validation.js';
 
 const DEFAULT_CONFLICT_TOLERANCE_PERCENT = 1;
 
+/**
+ * A value the caller knows the relations produce from what it gave them.
+ *
+ * `values.get` returns `Quantity | undefined`, because in general a solve may not reach every
+ * variable. A simulator that hands `ledSeriesResistor` a supply, a forward voltage and a
+ * resistor knows the current comes back — and the tempting `?? quantity(0, AMPERE)` would turn
+ * a broken relation into a silent zero amps. This throws instead, because a relation failing
+ * to solve for inputs it declares is a programming error, not a user one (ADR 0006).
+ */
+export function requireSolved(outcome: SolveOutcome, id: VariableId): Quantity {
+  const value = outcome.values.get(id);
+  if (value === undefined) {
+    const missing = outcome.unsolved.includes(id)
+      ? 'was left unsolved'
+      : 'is not in these relations';
+    throw new Error(`expected the solve to produce "${id}", but it ${missing}`);
+  }
+  return value;
+}
+
 interface Candidate {
   readonly relation: Relation;
   readonly solution: Solution;

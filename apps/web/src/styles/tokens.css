@@ -22,6 +22,15 @@
   --color-caution: #f0a93b;
   --color-danger: #ff5a52;
 
+  /* Scope channels 1-4, reserved by ADR 0010 and spent here. Yellow, cyan, magenta and
+     green are what every DSO on a bench uses, and the chrome is achromatic so that these
+     four are the only saturated colour on screen. The cyan is deliberately bluer than
+     textbook DSO cyan, to stay clear of the mint `signal` token. */
+  --color-trace-1: #f5d442;
+  --color-trace-2: #45b4f2;
+  --color-trace-3: #f06bc8;
+  --color-trace-4: #7bda5a;
+
   --font-sans:
     'IBM Plex Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
@@ -38,6 +47,11 @@
     --color-signal: #00786c;
     --color-caution: #96591a;
     --color-danger: #c2251e;
+
+    --color-trace-1: #8a6d00;
+    --color-trace-2: #0a64a8;
+    --color-trace-3: #a81f7a;
+    --color-trace-4: #2f7d1e;
   }
 }
 
@@ -51,6 +65,11 @@
   --color-signal: #00786c;
   --color-caution: #96591a;
   --color-danger: #c2251e;
+
+  --color-trace-1: #8a6d00;
+  --color-trace-2: #0a64a8;
+  --color-trace-3: #a81f7a;
+  --color-trace-4: #2f7d1e;
 }
 
 /* An explicit dark choice has to beat a light OS preference. */
@@ -64,4 +83,9 @@
   --color-signal: #35d6c4;
   --color-caution: #f0a93b;
   --color-danger: #ff5a52;
+
+  --color-trace-1: #f5d442;
+  --color-trace-2: #45b4f2;
+  --color-trace-3: #f06bc8;
+  --color-trace-4: #7bda5a;
 }

@@ -23,7 +23,11 @@ const PARSE_KEYS = [
 ];
 
 /** Keys a rule supplies per-warning rather than as its default. */
-const WARNING_OVERRIDE_KEYS = ['warning.resistorDerating.exceeded'];
+const WARNING_OVERRIDE_KEYS = [
+  'warning.resistorDerating.exceeded',
+  'warning.conductorDrop.excessive',
+  'warning.busSag.exceeded',
+];
 
 function keysCoreEmits(): readonly string[] {
   const keys = new Set<string>(PARSE_KEYS);

@@ -87,8 +87,8 @@ Never install into whatever environment happens to be active.
 **Named in the brief but NOT installed yet** — do not assume these exist:
 
 - `vite-plugin-pwa`. Offline and installability are Phase 8.
-- Any canvas, animation or state-machine library. Phase 5 writes its own; ask first if that
-  turns out to be wrong.
+- Any canvas, animation or state-machine library. Phase 5 wrote its own scope, driver and
+  models without one; ask before adding one.
 
 Routing is hand-rolled hash routing, not a router (ADR 0011). Tool state lives in the URL;
 `localStorage` holds only theme and locale.
@@ -178,7 +178,7 @@ Electro/                        # folder name kept; packages are scoped @bench/*
 ├── docs/
 │   ├── BRIEF.md                # the full spec and phase plan
 │   ├── DESIGN.md               # palette, type, layout + the reasoning for every value
-│   └── adr/                    # 0001–0012
+│   └── adr/                    # 0001–0015
 ├── packages/core/src/          # pure TS, zero runtime dependencies
 │   ├── quantity/               # dimension, units, Quantity, arithmetic, prefixes,
 │   │                           #   parse, format, format-latex
@@ -192,6 +192,11 @@ Electro/                        # folder name kept; packages are scoped @bench/*
 │   ├── colourcode/             # band table + encode/decode        ─┐ deliberately NOT
 │   ├── decibel/                # dB, dB(amplitude), dBm             ├─ relations or units
 │   ├── conductor/awg.ts        # AWG lookup, copper/aluminium ρ    ─┘  (ADR 0012)
+│   ├── perception/lightness.ts # CIE L* — perceived brightness, a function (ADR 0012)
+│   ├── sim/                    # the Phase 5 kernel: types, rng, buffer, engine, trigger,
+│   │   │                       #   measure, first-order.ts (exact integration, ADR 0015)
+│   │   ├── bus/                # ladder.ts (the O(n) solve), bus.ts (config, sweep, lumpedRun)
+│   │   └── models/             # sine, power-bus, gpio, pwm (ADR 0014)
 │   └── test-support/close.ts   # expectClose — excluded from coverage
 └── apps/web/src/
     ├── styles/tokens.css       # the real palette, both themes
@@ -202,10 +207,17 @@ Electro/                        # folder name kept; packages are scoped @bench/*
     │   ├── types.ts            # ToolManifest
     │   ├── registry.ts         # import.meta.glob over *.tool.ts and *.tool.tsx
     │   ├── ToolPage.tsx        # renders ANY manifest
-    │   └── *.tool.ts(x)        # ten tools, one file each
+    │   ├── presets/led.ts      # LED colours, shared by the calculator and two simulators
+    │   └── *.tool.ts(x)        # fourteen tools, one file each
+    ├── sim/                    # everything pure behind the instruments: acquire.ts (what the
+    │                           #   face shows), geometry.ts, scope-settings.ts (URL keys),
+    │                           #   cursor.ts, symbols.ts, links.ts, params.ts, theme.ts,
+    │                           #   and useSimulation.ts — the only clock in the app
     ├── components/             # Readout, NumericField, ListField, DerivationPanel,
-    │                           #   WarningBanner, ESeriesChip, Rail, CommandPalette,
-    │                           #   AppShell, Math
+    │                           #   WarningBanner, ESeriesChip, Rail, CommandPalette, AppShell,
+    │                           #   Math, Scope, LogicAnalyser, Multimeter, Transport,
+    │                           #   CalculatorLink, LedGlyph, EdgeInspector, BusChart,
+    │                           #   BlinkProgram
     └── test-support/           # render.tsx (renderWithLocale), setup.ts (cleanup)
 ```
 
@@ -298,7 +310,13 @@ Accumulated the hard way. Ignoring these produces failures that look like produc
   so reach for `getAllByText` unless you mean uniqueness.
 - **Locale keys must exist in both dictionaries.** `dictionaries.test.ts` enumerates every
   key core can emit, asserts both languages define it, and fails if the two key sets diverge
-  or if a prose key is identical in both.
+  or if a prose key is identical in both. It cannot see tool chrome or channel labels:
+  `simulators.test.tsx` renders each simulator in both languages and fails on any raw key.
+- **Vitest does not typecheck.** A test passes with a type error in it; `pnpm typecheck` is what
+  catches that, which is why the gate runs both.
+- **A simulator gets a long-run test, not just a short one.** Floating-point edge ambiguity
+  passed a five-period test and read 2% high over two hundred periods. Count on-samples in
+  every one of thousands of periods.
 
 ## Gotchas that have already cost time
 
@@ -317,12 +335,22 @@ Accumulated the hard way. Ignoring these produces failures that look like produc
   the preference itself.
 - **Floating point shows up in goldens.** `0.045² × 100` formats as 202 mW, not 203. Prefer
   example values that are exact.
+- **`parseQuantity` with only `defaultUnit` accepts any unit.** `defaultUnit` only fills in a
+  missing one, so "5 A" in a volts field parsed as amperes and crashed every calculator in the
+  solver. A field of one dimension passes `expectedUnit` as well.
+- **The preview pane stops `requestAnimationFrame` while it is hidden**, and screenshots taken
+  after scrolling come back blank. Check a canvas page with a tall `resize_window` viewport and
+  no scrolling; time per-frame work by importing the real modules into the page
+  (`/@fs/…/packages/core/src/index.ts`, `/src/sim/acquire.ts`) and running them there, warm —
+  a run straight after a reload is JIT noise. Hash-only navigation does not reload the page.
+- **Prettier reflows lines, so a scripted exact-string edit can silently match nothing.** Assert
+  a match count of one.
 
 ## Status
 
-**Phase 4 complete** (2026-08-29). Phases 0-3 complete (2026-08-28 / 29).
+**Phase 5 complete** (2026-09-15). Phases 0-4 complete (2026-08-28 / 29).
 
-**Exists now:** the full calculator suite — ten tools, all ten rows of the brief's table.
+**Exists now:** fourteen tools — the ten Phase 4 calculators and four simulators.
 
 | Tool                         | Notes                                                             |
 | ---------------------------- | ----------------------------------------------------------------- |
@@ -337,9 +365,81 @@ Accumulated the hard way. Ignoring these produces failures that look like produc
 | Battery runtime              | mAh or Wh, with a derating factor that is not optional            |
 | Conductor sizing             | mm² primary, AWG as a secondary reading, drop warning             |
 
-**702 tests** — 462 core, 240 web. Core coverage 99.1% / 95.6% / 100% against the 95% gate.
+| Simulator        | What it teaches                                                                                        | Links to                   |
+| ---------------- | ------------------------------------------------------------------------------------------------------ | -------------------------- |
+| Signal generator | Peak, peak-to-peak and RMS on one sine; the phase's proof gate                                         | —                          |
+| Power bus        | Source + cable + three taps; both operating points, where the watts go, add load until brownout        | `conductor-drop`           |
+| GPIO blink       | The four-line program, commanded vs read-back logic, and real nanosecond edges zoomed in               | `led-resistor`             |
+| PWM              | Perceived vs linear LED brightness; motor speed and discontinuous conduction; RC ripple vs closed form | `led-resistor`, `ohms-law` |
+
+Every simulator shares the same instruments: an oscilloscope with a timebase limited to what the
+record can show, a scale per channel, a trigger (source, slope, level, auto or normal) and two
+cursors; a logic analyser on the same window; a multimeter; and a transport with slow motion
+that says when the frame budget has slowed time down.
+
+**1346 tests** — 869 core, 477 web. Core coverage 99.5% / 97.6% / 100% against the 95% gate;
+every Phase 5 core module is at 100% on all four. Bundle **198.8 kB gzipped** against Phase 8's
+200 kB — see the follow-ups.
+
+**The acceptance criteria, as measured:**
+
+- **60 fps.** Per-frame work — simulation, acquisition and painting at 2× — timed in the
+  browser: under 1 ms at every default; the heaviest configuration a user can pick, the motor at
+  20 kHz, 3.5 ms median and 13 ms worst. The preview pane was hidden, so this is work per frame
+  rather than observed vsync intervals. The driver caps simulation at 8 ms a frame regardless.
+- **Identical output for identical inputs and seeds.** A determinism test on `advance(n)` for
+  every model, and long-run tests counting on-samples in each of thousands of periods.
+- **Every simulator links to its calculator**, pre-filled, and a consistency test pins the two
+  together. The PWM RC case has no calculator until Phase 7; BRIEF records the follow-through.
 
 **In progress:** nothing.
+
+### Conventions Phase 5 established
+
+The kernel:
+
+- **Simulated time is not wall time.** Each model declares the `dt` its physics needs; the
+  speed multiplier maps wall time onto it, slow motion included.
+- **Determinism is a claim about `advance(n)`**, never about the render loop, which takes however
+  many steps the last frame bought.
+- **A sample is a `number`; its unit lives on the `ChannelSpec`** (ADR 0013). Readings out of the
+  kernel are still `Quantity`.
+- **Integrate the closed form, not Euler** (ADR 0015). Every element is first order, so `relax`
+  is exact at any `dt`, and the step becomes a question of resolution rather than accuracy.
+- **A sample at t reports the step that starts at t.** PWM edges land on samples by construction
+  (an 8-bit timer), so its switch state is integer arithmetic; float-scheduled programs are read
+  half a step in.
+- **Static physics comes from the calculators' relations**, solved once per configuration change
+  and pinned by a consistency test (ADR 0014). `requireSolved`, never `?? quantity(0, …)`.
+- **Measurement: levels and spans differ, and a frequency counter needs hysteresis.**
+- **Smoke every simulator from plain Node against `dist/`.** It found the 335 Hz counter and the
+  9%-high LED mean; the unit tests had passed both.
+
+The instruments:
+
+- **`acquire` decides what the face shows and is pure.** The canvas components only paint a
+  `Frame`. The scope and the logic analyser read the same URL keys, so they share a window.
+- **Scope settings are URL state** (`tdiv`, `trig`, `slope`, `tlvl`, `tmode`, `vdiv<n>`), stored as
+  the text chosen and parsed in `scope-settings.ts`.
+- **One stroked path per trace; `placeRecord` for a record shorter than the sweep.**
+- **The canvas palette follows `data-theme` through a `MutationObserver`**, and a paused
+  instrument repaints when a setting, theme or cursor changes — nothing else will ask it to.
+- **The DOM re-renders at 150 ms; the canvases paint every frame.**
+- **Autorange holds its scale** while a signal fits and fills 30% of the face, or it flickers.
+- **The frame budget is time, not step count**, and an effective speed below 90% of the
+  requested one is shown.
+
+The simulators:
+
+- **A simulator is a panel tool in the `simulation` category.** Its model is rebuilt only for
+  what fixes the channels and timestep; everything else goes through `configure`, so dragging a
+  duty cycle shows the filter settle instead of restarting it.
+- **Invalid input keeps the worked example running and says so.** Never a white screen.
+- **Measured readings use `wholePeriods`**, and the multimeter is handed the same window, so a
+  readout and a meter never disagree in the last digit.
+- **Changing a load kind clears channel-specific scope keys.**
+- **No arithmetic in a tool file.** Program position, perceived brightness, the lumped run and
+  every midpoint live in core or in `sim/`.
 
 ### Conventions Phase 4 established
 
@@ -358,94 +458,64 @@ Accumulated the hard way. Ignoring these produces failures that look like produc
 
 ### Decisions worth not re-litigating
 
-| Decision                                                                                   | ADR  |
-| ------------------------------------------------------------------------------------------ | ---- |
-| `R` is R-notation, never ronna; `K` is kilo only between digits; `E` is never infix        | 0004 |
-| °C is an interval scale: `°C + °C` throws, `°C − °C` is K, `°C + K` stays °C               | 0005 |
-| Parser returns a result, arithmetic throws, `V / 0 A` is Infinity, formatter never throws  | 0006 |
-| E6/E12/E24 tabulated, E48+ generated; E24 is deliberately not a subset of E48              | 0007 |
-| One LaTeX declaration rendered two ways; parenthesised squares; list term templates        | 0008 |
-| Fixpoint solver, given-first preference, list variables input-only, all conflicts reported | 0009 |
-| Chrome is achromatic because colour is data; warm means hot; 6 chrome + 2 semantic tokens  | 0010 |
-| Tools discovered by glob; manifests carry their own strings; hash routing, no router       | 0011 |
-| dB and AWG are functions not units; a panel tool has no relations; lists join with `\|`    | 0012 |
+| Decision                                                                                      | ADR  |
+| --------------------------------------------------------------------------------------------- | ---- |
+| `R` is R-notation, never ronna; `K` is kilo only between digits; `E` is never infix           | 0004 |
+| °C is an interval scale: `°C + °C` throws, `°C − °C` is K, `°C + K` stays °C                  | 0005 |
+| Parser returns a result, arithmetic throws, `V / 0 A` is Infinity, formatter never throws     | 0006 |
+| E6/E12/E24 tabulated, E48+ generated; E24 is deliberately not a subset of E48                 | 0007 |
+| One LaTeX declaration rendered two ways; parenthesised squares; list term templates           | 0008 |
+| Fixpoint solver, given-first preference, list variables input-only, all conflicts reported    | 0009 |
+| Chrome is achromatic because colour is data; warm means hot; 6 chrome + 2 semantic tokens     | 0010 |
+| Tools discovered by glob; manifests carry their own strings; hash routing, no router          | 0011 |
+| dB and AWG are functions not units; a panel tool has no relations; lists join with `\|`       | 0012 |
+| A sim sample is a base-unit number; the unit lives once on its channel                        | 0013 |
+| Simulators take static physics from the calculators' relations and are pinned to them by test | 0014 |
+| Exact first-order integration; 8-bit PWM; a sample reports the step that starts at it         | 0015 |
 
 ### How to add a relation
 
 One file in `packages/core/src/relations/library/`, then one line in `registry.ts`. The
 registry integrity tests check the rest.
 
-**Next: Phase 5 — the interactive simulators.** The kickoff: build the kernel and the
-oscilloscope first and prove them with a single sine generator before touching any of the
-three simulators. Then the power bus, the GPIO blink demo and the PWM demo.
+### How to add a simulator
 
-Done when all three run at 60 fps, produce identical output for identical inputs and seeds,
-and every simulator links to the calculator that computes the same quantity statically.
+1. **A model** in `packages/core/src/sim/models/` implementing `SimModel`: fixed topology, exact
+   integration, static quantities from existing relations via `solve()`. Tests: determinism on
+   `advance(n)`, a long run counting edges per period, goldens against closed forms, and a
+   consistency test against the calculator it will link to.
+2. **A panel tool**, `apps/web/src/tools/<id>.tool.tsx`, `category: 'simulation'`. Build the model
+   in a `useMemo` keyed only on what fixes channels and timestep, push the rest through
+   `configure`, and pass `Scope` and `LogicAnalyser` a `ScopeBinding` with sensible defaults.
+3. **Strings** under `ui.<tool>.*`, channel labels under `sim.channel.*`, in both dictionaries.
+4. **A `CalculatorLink`** built with `calculatorHref`, carrying the simulator's own numbers.
+5. **A smoke run** of the model from plain Node against `dist/`, before trusting the readouts.
 
-### What Phase 5 needs to know before it starts
+**Next: Phase 6 — the learning layer.** Its kickoff asks whether the relation registry carries
+enough metadata for a formula sheet and a quiz generator. Two things from Phase 5 bear on the
+answer:
 
-**Where the kernel goes.** The simulation belongs in `packages/core` — pure, deterministic,
-testable — and the render driver belongs in `apps/web`. That split is not optional: core has
-zero runtime dependencies and no platform access. Concretely:
-
-- **A step function takes `dt` as a parameter and never reads a clock.** `performance.now()`
-  and `requestAnimationFrame` are not caught by `check-core-purity.mjs` (it greps for
-  `document.` and `window.`), so this one is a convention rather than an enforced rule. Keep
-  it anyway, or the kernel stops being testable and stops being deterministic.
-- **Determinism means no bare `Math.random()`.** Anything stochastic needs a seeded PRNG in
-  core, so "identical output for identical inputs and seeds" is a property a test can assert.
-- **`SignalBuffer` belongs in core too.** It is a ring buffer, the scope, multimeter and
-  logic analyser all read from it, and it has nothing to do with the DOM.
-
-**A simulator is almost certainly a panel tool.** It has no unknown to solve for, so it
-declares `panel` in a `.tool.tsx` rather than relations — same as the colour code and the
-converter. It still keeps its state in the URL and still needs a worked example. ESLint's
-Fast Refresh rule is already waived for that glob.
-
-**The trace colours are already reserved for this phase.** ADR 0010 keeps the four DSO
-channel hues — yellow, cyan, magenta, green — free precisely so the scope can use them, and
-that is _why_ the interface chrome is achromatic. Do not spend them on UI. Canvas cannot read
-CSS custom properties directly: use `getComputedStyle(document.documentElement)
-.getPropertyValue('--color-…')`, and re-read on a theme change.
-
-**Reduced motion is this phase's one exception, and it is not automatic.** The brief says
-simulator animation is the only motion that matters, but the global rule in `index.css` only
-zeroes CSS animations and transitions — canvas and rAF are untouched. The render loop has to
-check the preference itself.
-
-**Canvas is untestable in jsdom** (`getContext('2d')` returns `null`). Test the kernel, and
-make the canvas component tolerate a null context rather than assuming one.
-
-**Reuse what core already has, rather than restating it.** The power bus brief calls for
-source resistance _and_ conductor resistance — `conductorSizing` already computes ρL/A and
-`ohmsLaw` already computes the drop, so a bus segment is those two relations with different
-parameters, not new arithmetic. Trap 3 applies to simulators exactly as it does to
-calculators.
-
-**Linking a simulator to its calculator** is a hash link with the tool's id. The ten stable
-ids: `ohms-law`, `voltage-divider`, `resistor-power`, `led-resistor`, `colour-code`,
-`resistor-network`, `eseries-finder`, `unit-converter`, `battery-runtime`, `conductor-drop`.
-State goes in the query part, e.g. `#/led-resistor?Vs=5V&Vf=2.1V&If=20m`.
-
-**Two traps the brief names for this phase specifically:**
-
-1. **Brightness is never linear in duty cycle.** Perception is roughly a power law, and a
-   linear model teaches the wrong thing.
-2. **The power bus needs both source resistance and conductor resistance.** Without them the
-   tool is arithmetic; with them it teaches something. Both are required.
-
-**Out of scope, permanently:** nodal analysis of arbitrary user-drawn circuits. Fixed
-topologies with variable parameters. Writing a nodal analysis matrix means stop and ask.
-
-**Ask before adding a dependency.** Nothing in the current stack does canvas drawing,
-animation or state machines for you, and the brief's answer to all three is "write it".
+- **Simulators are not relations**, but they hold formulas outside the registry: the RC corner
+  and the PWM ripple closed form, CIE L*, and the motor's `n = D − load`. ADR 0014 lists them.
+  The sheet has to decide whether functions like L* and dB belong on it.
+- **Relation `steps` are declared but unused** — they are what the step-by-step toggle expands.
 
 ## Known follow-ups (not blocking)
 
+- **The bundle is 198.8 kB gzipped against Phase 8's 200 kB budget.** Everything loads up front:
+  the tool registry's glob is eager (ADR 0011) and KaTeX is imported at the root. Phase 8 has to
+  lazy-load KaTeX and code-split tool panels, or the budget is spent before it starts.
+- **Components still format numbers in Phase 3–4 code** — `toFixed`/`toPrecision` in
+  `unit-converter.tool.tsx`, `eseries-finder.tool.tsx`, `ESeriesChip.tsx` and the conductor
+  tool's `annotate`. A rule 4 slip found in passing; none of the Phase 5 code does it.
+- **Fixed in Phase 5, recorded because it predates it:** every unit-bound parse passed only
+  `defaultUnit`, so a valid quantity in the wrong unit crashed every calculator during render.
+  All call sites pass `expectedUnit`; a ToolPage test pins it.
+- **The motor's torque constant, inertia and friction are fixed**, because none has a unit in the
+  Phase 1 system. Exposing them means adding V·s/rad, kg·m² and N·m·s/rad first.
 - **No git remote yet.** `.github/workflows/ci.yml` has never run. Same steps as `pnpm verify`.
-- **KaTeX is most of the 157 kB gzipped bundle.** The Phase 8 budget is 200 kB for the
-  initial load, so it fits, but Phase 8 should lazy-load it.
 - **ESLint 9 is npm-deprecated**; staying on 9 while `typescript-eslint` 8 and
   `eslint-plugin-react-hooks` 5 are aligned there. TypeScript 7 exists; repo is on 5.9.
-- **Relation `steps` are declared but unused** — Phase 6's step-by-step toggle.
-- The dev server resolves the tool glob at startup, so restart it after adding a tool file.
+- **`/run`** (`.claude/commands/run.md`) starts the dev server through the preview tooling and
+  opens it, optionally at a named tool. The tool glob resolves at startup: restart after adding
+  a tool file.

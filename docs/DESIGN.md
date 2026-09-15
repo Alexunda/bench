@@ -50,6 +50,38 @@ appears as decoration — if something is warm on screen, it is telling you abou
 | `--color-caution` | `#F0A93B`      | `#96591A` | Approaching a limit.                         |
 | `--color-danger`  | `#FF5A52`      | `#C2251E` | A limit exceeded.                            |
 
+### The four trace colours
+
+ADR 0010 kept yellow, cyan, magenta and green free for scope channels 1–4, and this is where
+they are spent. They are the only saturated colour in the app, which is the point: the chrome
+is achromatic precisely so that colour on screen always means _data_.
+
+| Token             | Dark      | Light     | Channel |
+| ----------------- | --------- | --------- | ------- |
+| `--color-trace-1` | `#F5D442` | `#8A6D00` | 1       |
+| `--color-trace-2` | `#45B4F2` | `#0A64A8` | 2       |
+| `--color-trace-3` | `#F06BC8` | `#A81F7A` | 3       |
+| `--color-trace-4` | `#7BDA5A` | `#2F7D1E` | 4       |
+
+Three things about these values are deliberate.
+
+**The light theme is not the dark theme.** The four DSO hues are drawn to glow on a black
+CRT, and on white they are close to invisible — trace yellow at `#F5D442` manages 2.0:1
+against a white panel, well under the 3:1 that WCAG requires of a graphical object. The light
+variants are darkened until every one clears 3:1 on both `panel` and `inset`; the tightest is
+yellow at 4.2:1 on `inset`. The hue identity survives, the luminance does not, and that is the
+right way round.
+
+**The cyan is bluer than a real DSO's.** Textbook channel-2 cyan sits near 180°, which is
+almost exactly where `--color-signal` lives. Pushing it to about 202° keeps a channel trace
+from reading as an interactive element — the one confusion that would actually cost
+something.
+
+**Hue is not enough on its own.** These four are separated by hue, not luminance: the closest
+pair differs by only 1.05:1, so anyone who cannot separate the hues cannot separate the
+traces. Every trace is therefore labelled in text next to the face, and the scope prints each
+channel's volts-per-division beside its own name. Colour is the fast path, never the only one.
+
 Every ratio clears WCAG AA against its own ground. The tightest is `dim` at 6.1:1 in dark and
 5.1:1 in light; `signal` on light is the next tightest at 4.9:1, which is why the light
 variant is a much darker teal than the dark variant's mint.
@@ -63,7 +95,8 @@ variant is a much darker teal than the dark variant's mint.
   colour-code tool has to render real bands, and chrome in the same colours would make them
   ambiguous.
 - **Scope-trace yellow** is reserved. Phase 5 needs yellow, cyan, magenta and green for
-  channels 1–4; spending one on the interface would cost a channel.
+  channels 1–4; spending one on the interface would cost a channel. Phase 5 spent them —
+  see "The four trace colours" above.
 
 ## Type
 

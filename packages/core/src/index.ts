@@ -7,8 +7,9 @@
  *   - importable from a plain Node script
  *   - every quantity crossing a module boundary is a `Quantity`, never a raw `number`
  *
- * Phase 2 ships the relation model, the solver, derivations and the validation engine.
- * The tool registry and every UI concern remain Phase 3.
+ * Phase 2 shipped the relation model, the solver, derivations and the validation engine;
+ * Phase 4 added the modules that are deliberately neither a unit nor a relation; Phase 5
+ * adds the simulation kernel. Every UI concern lives in `apps/web` and always has.
  */
 
 /** Package marker, used by the Phase 0 smoke test to prove the build is importable. */
@@ -156,7 +157,7 @@ export type {
   WarningDraft,
 } from './relations/types.js';
 
-export { solve } from './relations/solver.js';
+export { requireSolved, solve } from './relations/solver.js';
 export { evaluateRules, makeValidationContext } from './relations/validation.js';
 export { makeRenderer, type RenderMode } from './relations/latex.js';
 
@@ -222,3 +223,85 @@ export {
   nearestGauge,
   SMALLEST_GAUGE,
 } from './conductor/awg.js';
+
+// --- Phase 5: the simulation kernel ------------------------------------------------------
+
+export type { ChannelSpec, SimModel, SimSeconds, TraceIndex } from './sim/types.js';
+export { createRng, type Rng } from './sim/rng.js';
+export { createSignalBuffer, type SignalBuffer, type TraceEnvelope } from './sim/buffer.js';
+export { createEngine, DEFAULT_TRANSPORT, type Engine, type TransportState } from './sim/engine.js';
+export { findTrigger, type TriggerSlope, type TriggerSpec } from './sim/trigger.js';
+export { dutyCycle, frequency, maximum, mean, minimum, peakToPeak, rms } from './sim/measure.js';
+export {
+  createSineGenerator,
+  DEFAULT_SAMPLES_PER_PERIOD,
+  type SineOptions,
+} from './sim/models/sine.js';
+
+export {
+  LN9,
+  nextSquareEdge,
+  relax,
+  relaxAverage,
+  riseTimeToTau,
+  settlingTime,
+  type SquareProgram,
+  squareLevelAt,
+  tauToRiseTime,
+} from './sim/first-order.js';
+
+export { lightnessFromLuminance, luminanceFromLightness } from './perception/lightness.js';
+
+export {
+  type BusConfig,
+  type BusLoad,
+  type BusLoadKind,
+  type BusSegment,
+  type BusSolution,
+  type BusSweep,
+  type BusSweepPoint,
+  type BusTap,
+  busValidationContext,
+  CURRENT_SINK_COMPLIANCE,
+  lumpedRun,
+  MAX_BUS_TAPS,
+  solveBus,
+  sweepBus,
+  tapLetter,
+  totalConductorResistance,
+} from './sim/bus/bus.js';
+export { busSagRule, pwmFilterRule } from './relations/rules/index.js';
+export { createPowerBusModel, POWER_BUS_DT, type PowerBusModel } from './sim/models/power-bus.js';
+export {
+  CMOS_INPUT_HIGH,
+  CMOS_INPUT_LOW,
+  createGpioModel,
+  type EdgeDirection,
+  gpioEdge,
+  type GpioEdge,
+  type GpioOperatingPoint,
+  gpioOperatingPoint,
+  type GpioOptions,
+  gpioProgramPosition,
+  gpioTimestep,
+  type ProgramPosition,
+} from './sim/models/gpio.js';
+export {
+  analyseLedPwm,
+  analyseMotorPwm,
+  analyseRcFilter,
+  createPwmModel,
+  type LedPwmAnalysis,
+  type MotorPwmAnalysis,
+  type PwmLoad,
+  type PwmLoadKind,
+  type PwmModel,
+  type PwmOptions,
+  perceivedBrightness,
+  PWM_RESOLUTION,
+  pwmFilterContext,
+  pwmTimestep,
+  quantizeDuty,
+  type RcFilterAnalysis,
+  SMALL_DC_MOTOR,
+} from './sim/models/pwm.js';

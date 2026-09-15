@@ -77,6 +77,14 @@ describe('ToolPage — the reference tool, end to end', () => {
     expect(screen.getByText('Cannot read that as a number.')).toBeDefined();
   });
 
+  it('refuses a unit of the wrong dimension instead of crashing the page', () => {
+    // "5 A" is a perfectly good quantity — just not a voltage. Parsed with only a default unit
+    // it reached the solver as amperes, which threw a DimensionError during render and took
+    // every calculator down. The parser's expected unit turns it into a field error instead.
+    expect(() => show({ V: '5 A', R: '10' })).not.toThrow();
+    expect(screen.getByText('Wrong unit for this field.')).toBeDefined();
+  });
+
   it('asks for more input rather than showing an empty derivation', () => {
     show({ V: '12V' });
     expect(screen.getByText('Enter any two values.')).toBeDefined();

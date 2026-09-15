@@ -32,7 +32,8 @@ export function NumericField({
   const id = useId();
 
   const trimmed = value.trim();
-  const parsed = trimmed === '' ? undefined : parseQuantity(value, { defaultUnit: unit });
+  const parsed =
+    trimmed === '' ? undefined : parseQuantity(value, { defaultUnit: unit, expectedUnit: unit });
   const error = parsed && !parsed.ok ? parsed.error : undefined;
   const echo = parsed?.ok === true ? formatQuantityText(parsed.quantity) : undefined;
 

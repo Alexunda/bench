@@ -40,7 +40,9 @@ export function ListField({
       <ul className="flex flex-col gap-2">
         {values.map((value, index) => {
           const parsed =
-            value.trim() === '' ? undefined : parseQuantity(value, { defaultUnit: unit });
+            value.trim() === ''
+              ? undefined
+              : parseQuantity(value, { defaultUnit: unit, expectedUnit: unit });
           const error = parsed && !parsed.ok ? parsed.error : undefined;
           const echo = parsed?.ok === true ? formatQuantityText(parsed.quantity) : undefined;
 

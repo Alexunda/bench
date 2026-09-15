@@ -13,6 +13,7 @@ export default defineConfig({
         'src/index.ts',
         'src/test-support/**',
         'src/relations/types.ts',
+        'src/sim/types.ts',
       ],
       thresholds: {
         statements: 95,
