@@ -456,4 +456,113 @@ export const en: Dictionary = {
   'ui.bus.chart.terminal': 'Source terminals',
   'ui.bus.chart.operating': 'As configured',
   'ui.bus.chart.tolerance': 'Tolerance',
+
+  // --- Phase 6: the learning layer ---
+  'category.study': 'Study',
+  'ui.course': 'Course',
+  'ui.course.all': 'All courses',
+  'ui.steps.show': 'Show the steps',
+  'ui.steps.hide': 'Hide the steps',
+  'ui.sheet.print': 'Print or save as PDF',
+  'ui.sheet.rearrangements': 'Also every rearrangement',
+  'ui.sheet.printTitle': 'Bench — formula sheet · {course}',
+  'ui.sheet.emptyCourse':
+    '{course} has no relations yet. Its formulas arrive with the digital tools.',
+  'ui.practice.given': 'Given',
+  'ui.practice.find': 'Find {what}.',
+  'ui.practice.check': 'Check',
+  'ui.practice.next': 'Next problem',
+  'ui.practice.correct': 'Correct.',
+  'ui.practice.wrong':
+    'Not quite — the answer is {expected}, and yours is {errorPercent}% from it.',
+  'ui.practice.from': 'From {relation}',
+  'ui.practice.depth': 'Steps',
+  'ui.practice.depth.any': 'Any',
+  'ui.practice.depth.single': 'One rearrangement',
+  'ui.practice.depth.chain': 'A chain of them',
+  'ui.practice.log': 'What goes wrong',
+  'ui.practice.logEmpty': 'Nothing answered yet. The log fills in as you go, worst first.',
+  'ui.practice.relation': 'Relation',
+  'ui.practice.attempts': 'Right',
+  'ui.practice.accuracy': 'Accuracy',
+  'ui.practice.clearLog': 'Clear the log',
+  'ui.practice.emptyCourse':
+    'No questions for {course} yet — its relations arrive with the digital tools.',
+  // --- when each relation holds ---
+  'relation.ohm.note':
+    'Holds for a resistance that does not change with current or temperature. P is heat the part has to get rid of, not something it stores.',
+  'relation.divider.unloaded.note':
+    'Only while nothing is drawn from the tap. Connect anything that takes current and the loaded form is the one that applies.',
+  'relation.divider.loaded.note':
+    'The load sits across the lower leg, so the tap always falls. ε compares the loaded tap with what the unloaded formula predicted, and is therefore never positive.',
+  'relation.thermal.rise.note':
+    "Steady state, with θJA as the datasheet quotes it for the package — which assumes the board and the air around it match the datasheet's conditions.",
+  'relation.led.note':
+    "Treats the forward voltage as fixed. A real LED's Vf climbs a little with current, which is why a datasheet quotes it at a stated test current.",
+  'relation.network.series.note':
+    'The same current passes through every resistor, so their voltages and their resistances add.',
+  'relation.network.parallel.note':
+    'Every resistor sees the same voltage, so their conductances add — and the total is always smaller than the smallest leg.',
+  'relation.battery.note':
+    'k is the fraction of the nameplate capacity a real cell delivers at this load and temperature. At k = 1 the answer is a ceiling rather than an estimate.',
+  'relation.conductor.note':
+    "L is the whole length the current travels: on a two-wire run, twice the distance to the load. The drop itself is Ohm's law applied to this resistance.",
+  // --- the rearrangements, line by line ---
+  'relation.ohm.step.V.fromPI.1':
+    'Power is the voltage across a part times the current through it. Divide both sides by the current.',
+  'relation.ohm.step.V.fromPR.1':
+    'Power at a fixed voltage. Multiply both sides by the resistance.',
+  'relation.ohm.step.V.fromPR.2': 'Take the square root of both sides.',
+  'relation.ohm.step.I.fromVR.1': "Ohm's law. Divide both sides by the resistance.",
+  'relation.ohm.step.I.fromPV.1':
+    'Power is the voltage times the current. Divide both sides by the voltage.',
+  'relation.ohm.step.I.fromPR.1':
+    'Power grows with the square of the current. Divide both sides by the resistance.',
+  'relation.ohm.step.I.fromPR.2':
+    'Take the square root of both sides, which a current through a resistor is positive enough for.',
+  'relation.ohm.step.R.fromVI.1': "Ohm's law. Divide both sides by the current.",
+  'relation.ohm.step.R.fromPI.1':
+    'Power through a resistance at a known current. Divide both sides by the square of the current.',
+  'relation.ohm.step.R.fromPV.1':
+    'Power at a fixed voltage. Multiply both sides by the resistance.',
+  'relation.ohm.step.R.fromPV.2': 'Divide both sides by the power.',
+  'relation.divider.unloaded.step.Vin.1':
+    'The divider as it is normally written. Multiply both sides by the whole chain and divide by the lower resistor.',
+  'relation.divider.unloaded.step.R1.1': 'Multiply both sides by the two resistors in series.',
+  'relation.divider.unloaded.step.R1.2': 'Divide both sides by the output voltage.',
+  'relation.divider.unloaded.step.R1.3':
+    'Subtract the lower resistor from both sides, and collect the two terms over the output voltage.',
+  'relation.divider.unloaded.step.R2.1': 'Multiply both sides by the two resistors in series.',
+  'relation.divider.unloaded.step.R2.2':
+    'Expand the left side and gather the terms in the lower resistor on the right.',
+  'relation.divider.unloaded.step.R2.3':
+    'Divide both sides by the voltage the upper resistor drops.',
+  'relation.thermal.rise.step.P.1':
+    'The rise a part sits above the air around it. Divide both sides by the thermal resistance.',
+  'relation.thermal.rise.step.thetaJA.1': 'The same rise. Divide both sides by the power instead.',
+  'relation.thermal.rise.step.deltaTfromTemps.1':
+    'The part sits its own rise above the air. Subtract the ambient temperature from both sides.',
+  'relation.thermal.rise.step.Tamb.1':
+    'The part sits its own rise above the air. Subtract the rise from both sides.',
+  'relation.led.step.If.1':
+    'The resistor drops whatever the LED does not. Multiply both sides by the forward current.',
+  'relation.led.step.If.2': 'Divide both sides by the series resistor.',
+  'relation.led.step.Vf.1':
+    'The resistor drops whatever the LED does not. Multiply both sides by the forward current.',
+  'relation.led.step.Vf.2':
+    "Add the forward voltage to both sides and subtract the resistor's drop.",
+  'relation.led.step.Vs.1':
+    'The resistor drops whatever the LED does not. Multiply both sides by the forward current.',
+  'relation.led.step.Vs.2': 'Add the forward voltage to both sides.',
+  'relation.battery.step.Iload.1':
+    'The runtime a charge buys at a given current. Multiply both sides by the load current.',
+  'relation.battery.step.Iload.2': 'Divide both sides by the runtime.',
+  'relation.battery.step.Qcap.1':
+    'Energy is charge times the nominal voltage. Divide both sides by the nominal voltage.',
+  'relation.conductor.step.A.1':
+    "A conductor's resistance. Multiply both sides by the cross-section.",
+  'relation.conductor.step.A.2': 'Divide both sides by the resistance.',
+  'relation.conductor.step.L.1':
+    "A conductor's resistance. Multiply both sides by the cross-section.",
+  'relation.conductor.step.L.2': 'Divide both sides by the resistivity.',
 };

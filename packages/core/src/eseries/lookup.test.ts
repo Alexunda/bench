@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { expectClose } from '../test-support/close.js';
-import { errorPercent, nearestStandardValues } from './lookup.js';
+import { errorPercent } from '../quantity/arithmetic.js';
+import { nearestStandardValues } from './lookup.js';
 import type { ESeriesName } from './series.js';
 
 interface NearestCase {

@@ -1,11 +1,15 @@
+import type { CourseId } from '@bench/core';
 import type { ReactNode } from 'react';
 
 import { useLocale } from '../i18n/locale.js';
 import { LOCALES } from '../i18n/types.js';
-import { type ThemeChoice, usePreferences } from '../state/preferences.js';
+import { type CourseFilter, type ThemeChoice, usePreferences } from '../state/preferences.js';
 import { Rail } from './Rail.js';
 
 const THEMES: readonly ThemeChoice[] = ['system', 'dark', 'light'];
+
+/** The two courses Bench is tagged for. 02002 and 30010 are the project itself, not content. */
+const FILTERABLE_COURSES: readonly CourseId[] = ['34600', '02138'];
 
 export function AppShell({
   currentToolId,
@@ -17,21 +21,38 @@ export function AppShell({
   readonly children: ReactNode;
 }) {
   const { t, locale } = useLocale();
-  const { theme, setTheme, setLocale } = usePreferences();
+  const { theme, setTheme, setLocale, course, setCourse } = usePreferences();
 
   return (
     <div className="min-h-dvh bg-ground text-ink">
-      <header className="sticky top-0 z-40 border-b border-line bg-ground/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2.5">
+      <header className="sticky top-0 z-40 border-b border-line bg-ground/95 backdrop-blur print:hidden">
+        {/* Wraps rather than overflows: at phone width the controls take a second line. */}
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">
           <a href="#/" className="font-mono text-sm font-semibold tracking-[0.16em] uppercase">
             {t('ui.appName')}
           </a>
-          <span className="hidden font-mono text-xs text-dim sm:inline">34600 · 02138</span>
+
+          <label className="sr-only" htmlFor="course-select">
+            {t('ui.course')}
+          </label>
+          <select
+            id="course-select"
+            value={course}
+            onChange={(event) => setCourse(event.target.value as CourseFilter)}
+            className="rounded-sm border border-line bg-inset px-2 py-1.5 font-mono text-xs text-dim"
+          >
+            <option value="all">{t('ui.course.all')}</option>
+            {FILTERABLE_COURSES.map((code) => (
+              <option key={code} value={code}>
+                {code}
+              </option>
+            ))}
+          </select>
 
           <button
             type="button"
             onClick={onOpenSearch}
-            className="ml-auto flex items-center gap-2 rounded-sm border border-line bg-inset px-3 py-1.5 text-sm text-dim hover:border-signal hover:text-ink"
+            className="ml-auto flex items-center gap-2 rounded-sm border border-line bg-inset px-3 py-1.5 text-sm whitespace-nowrap text-dim hover:border-signal hover:text-ink"
           >
             <span>{t('ui.search')}</span>
             <kbd className="font-mono text-xs text-dim">⌘K</kbd>
@@ -72,7 +93,7 @@ export function AppShell({
       </header>
 
       <div className="mx-auto flex max-w-7xl gap-8 px-4 py-6">
-        <aside className="hidden w-52 shrink-0 lg:block">
+        <aside className="hidden w-52 shrink-0 lg:block print:hidden">
           <Rail currentToolId={currentToolId} />
         </aside>
         <main className="min-w-0 flex-1">{children}</main>

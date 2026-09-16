@@ -1,3 +1,4 @@
+import { errorPercent } from '../quantity/arithmetic.js';
 import { type ESeriesName, seriesValuesAround } from './series.js';
 
 /**
@@ -28,11 +29,6 @@ export interface NearestStandardValues {
 }
 
 const EXACTNESS_TOLERANCE = 1e-9;
-
-/** Signed error of `actual` against `target`, in percent. */
-export function errorPercent(actual: number, target: number): number {
-  return ((actual - target) / target) * 100;
-}
 
 function match(value: number, target: number): StandardValueMatch {
   return { value, errorPercent: errorPercent(value, target) };

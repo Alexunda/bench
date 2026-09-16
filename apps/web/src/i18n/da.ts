@@ -454,4 +454,111 @@ export const da: Dictionary = {
   'ui.bus.chart.terminal': 'Kildens klemmer',
   'ui.bus.chart.operating': 'Som indstillet',
   'ui.bus.chart.tolerance': 'Tolerance',
+
+  // --- Fase 6: læringslaget ---
+  'category.study': 'Studie',
+  'ui.course': 'Kursus',
+  'ui.course.all': 'Alle kurser',
+  'ui.steps.show': 'Vis mellemregningerne',
+  'ui.steps.hide': 'Skjul mellemregningerne',
+  'ui.sheet.print': 'Print eller gem som PDF',
+  'ui.sheet.rearrangements': 'Også hver omskrivning',
+  'ui.sheet.printTitle': 'Bench — formelsamling · {course}',
+  'ui.sheet.emptyCourse':
+    '{course} har ingen relationer endnu. Formlerne kommer med de digitale værktøjer.',
+  'ui.practice.given': 'Givet',
+  'ui.practice.find': 'Find {what}.',
+  'ui.practice.check': 'Tjek',
+  'ui.practice.next': 'Næste opgave',
+  'ui.practice.correct': 'Rigtigt.',
+  'ui.practice.wrong': 'Ikke helt — svaret er {expected}, og dit ligger {errorPercent}% fra.',
+  'ui.practice.from': 'Fra {relation}',
+  'ui.practice.depth': 'Trin',
+  'ui.practice.depth.any': 'Blandet',
+  'ui.practice.depth.single': 'Én omskrivning',
+  'ui.practice.depth.chain': 'En kæde af dem',
+  'ui.practice.log': 'Hvad går galt',
+  'ui.practice.logEmpty': 'Intet besvaret endnu. Loggen fylder sig selv ud undervejs, værst først.',
+  'ui.practice.relation': 'Relation',
+  'ui.practice.attempts': 'Rigtige',
+  'ui.practice.accuracy': 'Træfsikkerhed',
+  'ui.practice.clearLog': 'Ryd loggen',
+  'ui.practice.emptyCourse':
+    'Ingen opgaver til {course} endnu — relationerne kommer med de digitale værktøjer.',
+  // --- hvornår hver relation gælder ---
+  'relation.ohm.note':
+    'Gælder for en modstand, der ikke ændrer sig med strøm eller temperatur. P er varme, komponenten skal af med — ikke noget, den gemmer.',
+  'relation.divider.unloaded.note':
+    'Kun så længe der ikke trækkes noget fra udtaget. Hænger der noget på, som trækker strøm, er det den belastede form, der gælder.',
+  'relation.divider.loaded.note':
+    'Belastningen ligger parallelt med den nederste modstand, så udtaget falder altid. ε sammenligner det belastede udtag med den ubelastede formels forudsigelse og er derfor aldrig positiv.',
+  'relation.thermal.rise.note':
+    'Stationær tilstand, med θJA som databladet angiver den for kapslen — hvilket forudsætter, at print og omgivelser svarer til databladets betingelser.',
+  'relation.led.note':
+    'Regner med en fast fremadspænding. En rigtig LED’s Vf stiger en smule med strømmen, og derfor angiver databladet den ved en bestemt teststrøm.',
+  'relation.network.series.note':
+    'Den samme strøm løber gennem hver modstand, så både spændinger og modstande lægges sammen.',
+  'relation.network.parallel.note':
+    'Hver modstand ser den samme spænding, så ledningsevnerne lægges sammen — og totalen er altid mindre end den mindste gren.',
+  'relation.battery.note':
+    'k er den andel af den nominelle kapacitet, en rigtig celle leverer ved denne belastning og temperatur. Ved k = 1 er svaret et loft, ikke et skøn.',
+  'relation.conductor.note':
+    'L er hele den vej, strømmen løber: på et to-leder-træk det dobbelte af afstanden til belastningen. Selve spændingsfaldet er Ohms lov anvendt på denne modstand.',
+  // --- omskrivningerne, linje for linje ---
+  'relation.ohm.step.V.fromPI.1':
+    'Effekt er spændingen over en komponent gange strømmen igennem den. Divider med strømmen på begge sider.',
+  'relation.ohm.step.V.fromPR.1':
+    'Effekt ved en fast spænding. Gang med modstanden på begge sider.',
+  'relation.ohm.step.V.fromPR.2': 'Tag kvadratroden på begge sider.',
+  'relation.ohm.step.I.fromVR.1': 'Ohms lov. Divider med modstanden på begge sider.',
+  'relation.ohm.step.I.fromPV.1':
+    'Effekt er spændingen gange strømmen. Divider med spændingen på begge sider.',
+  'relation.ohm.step.I.fromPR.1':
+    'Effekten vokser med kvadratet på strømmen. Divider med modstanden på begge sider.',
+  'relation.ohm.step.I.fromPR.2':
+    'Tag kvadratroden på begge sider — en strøm gennem en modstand er positiv nok til det.',
+  'relation.ohm.step.R.fromVI.1': 'Ohms lov. Divider med strømmen på begge sider.',
+  'relation.ohm.step.R.fromPI.1':
+    'Effekt i en modstand ved en kendt strøm. Divider med strømmen i anden på begge sider.',
+  'relation.ohm.step.R.fromPV.1':
+    'Effekt ved en fast spænding. Gang med modstanden på begge sider.',
+  'relation.ohm.step.R.fromPV.2': 'Divider med effekten på begge sider.',
+  'relation.divider.unloaded.step.Vin.1':
+    'Spændingsdeleren, som den normalt skrives. Gang med hele kæden og divider med den nederste modstand på begge sider.',
+  'relation.divider.unloaded.step.R1.1': 'Gang med de to modstande i serie på begge sider.',
+  'relation.divider.unloaded.step.R1.2': 'Divider med udgangsspændingen på begge sider.',
+  'relation.divider.unloaded.step.R1.3':
+    'Træk den nederste modstand fra på begge sider, og saml de to led over udgangsspændingen.',
+  'relation.divider.unloaded.step.R2.1': 'Gang med de to modstande i serie på begge sider.',
+  'relation.divider.unloaded.step.R2.2':
+    'Gang venstresiden ud, og saml leddene med den nederste modstand på højresiden.',
+  'relation.divider.unloaded.step.R2.3':
+    'Divider med den spænding, den øverste modstand taber, på begge sider.',
+  'relation.thermal.rise.step.P.1':
+    'Den stigning, komponenten ligger over luften omkring den. Divider med varmemodstanden på begge sider.',
+  'relation.thermal.rise.step.thetaJA.1':
+    'Den samme stigning. Divider med effekten i stedet på begge sider.',
+  'relation.thermal.rise.step.deltaTfromTemps.1':
+    'Komponenten ligger sin egen stigning over luften. Træk omgivelsestemperaturen fra på begge sider.',
+  'relation.thermal.rise.step.Tamb.1':
+    'Komponenten ligger sin egen stigning over luften. Træk stigningen fra på begge sider.',
+  'relation.led.step.If.1':
+    'Modstanden taber det, LED’en ikke gør. Gang med fremadstrømmen på begge sider.',
+  'relation.led.step.If.2': 'Divider med formodstanden på begge sider.',
+  'relation.led.step.Vf.1':
+    'Modstanden taber det, LED’en ikke gør. Gang med fremadstrømmen på begge sider.',
+  'relation.led.step.Vf.2':
+    'Læg fremadspændingen til på begge sider, og træk modstandens spændingsfald fra.',
+  'relation.led.step.Vs.1':
+    'Modstanden taber det, LED’en ikke gør. Gang med fremadstrømmen på begge sider.',
+  'relation.led.step.Vs.2': 'Læg fremadspændingen til på begge sider.',
+  'relation.battery.step.Iload.1':
+    'Den driftstid, en ladning rækker til ved en given strøm. Gang med belastningsstrømmen på begge sider.',
+  'relation.battery.step.Iload.2': 'Divider med driftstiden på begge sider.',
+  'relation.battery.step.Qcap.1':
+    'Energi er ladning gange den nominelle spænding. Divider med den nominelle spænding på begge sider.',
+  'relation.conductor.step.A.1': 'En leders modstand. Gang med tværsnittet på begge sider.',
+  'relation.conductor.step.A.2': 'Divider med modstanden på begge sider.',
+  'relation.conductor.step.L.1': 'En leders modstand. Gang med tværsnittet på begge sider.',
+  'relation.conductor.step.L.2': 'Divider med resistiviteten på begge sider.',
 };

@@ -10,6 +10,7 @@ import {
   riseTimeToTau,
   type SquareProgram,
   squareLevelAt,
+  switchedAverage,
   tauToRiseTime,
 } from '../first-order.js';
 import type { ChannelSpec, SimModel } from '../types.js';
@@ -232,7 +233,7 @@ export function gpioOperatingPoint(
 
   return {
     onCurrent: quantity(on, AMPERE),
-    averageCurrent: quantity(on * duty, AMPERE),
+    averageCurrent: quantity(switchedAverage(on, duty), AMPERE),
     duty: quantity(duty * 100, PERCENT),
     resistorPower: conducts ? requireSolved(outcome, 'Ps') : quantity(0, WATT),
     conducts,

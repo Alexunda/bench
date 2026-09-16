@@ -73,6 +73,7 @@ export {
   add,
   convert,
   divide,
+  errorPercent,
   multiply,
   power,
   quantitiesClose,
@@ -113,7 +114,6 @@ export {
 } from './eseries/series.js';
 
 export {
-  errorPercent,
   type NearestStandardValues,
   nearestStandardValues,
   type StandardValueMatch,
@@ -139,12 +139,15 @@ export type {
   DerivationStep,
   GivenValue,
   LatexRenderer,
+  PracticeSpec,
+  RealisticValues,
   Relation,
   RelationCategory,
   RelationId,
   Severity,
   Solution,
   SolutionInputs,
+  SolutionKey,
   SolveInput,
   SolveOutcome,
   StepTemplate,
@@ -158,6 +161,13 @@ export type {
 } from './relations/types.js';
 
 export { requireSolved, solve } from './relations/solver.js';
+export {
+  findSolution,
+  isStatement,
+  solutionKey,
+  solutionSteps,
+  statementsOf,
+} from './relations/solutions.js';
 export { evaluateRules, makeValidationContext } from './relations/validation.js';
 export { makeRenderer, type RenderMode } from './relations/latex.js';
 
@@ -239,14 +249,18 @@ export {
 } from './sim/models/sine.js';
 
 export {
+  cornerFrequency,
   LN9,
   nextSquareEdge,
+  rcTimeConstant,
   relax,
   relaxAverage,
   riseTimeToTau,
+  rlTimeConstant,
   settlingTime,
   type SquareProgram,
   squareLevelAt,
+  switchedAverage,
   tauToRiseTime,
 } from './sim/first-order.js';
 
@@ -261,6 +275,7 @@ export {
   type BusSweep,
   type BusSweepPoint,
   type BusTap,
+  busSag,
   busValidationContext,
   CURRENT_SINK_COMPLIANCE,
   lumpedRun,
@@ -286,6 +301,33 @@ export {
   gpioTimestep,
   type ProgramPosition,
 } from './sim/models/gpio.js';
+// --- Phase 6: the learning layer ---------------------------------------------------------
+
+export {
+  type FormulaSheet,
+  formulaSheet,
+  sheetEntry,
+  type SheetEntry,
+  type SheetFormula,
+  type SheetSection,
+  type SheetVariable,
+} from './learning/sheet.js';
+
+export {
+  ANSWER_TOLERANCE_PERCENT,
+  answerTolerance,
+  checkAnswer,
+  GIVEN_FIGURES,
+  generateProblem,
+  type PracticeCheck,
+  type PracticeDepth,
+  practiceDomain,
+  type PracticeGiven,
+  type PracticeOptions,
+  type PracticeProblem,
+  practiceRelations,
+} from './learning/practice.js';
+
 export {
   analyseLedPwm,
   analyseMotorPwm,

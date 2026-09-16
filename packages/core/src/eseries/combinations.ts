@@ -1,3 +1,4 @@
+import { errorPercent } from '../quantity/arithmetic.js';
 import { nearestStandardValues } from './lookup.js';
 import { type ESeriesName, seriesValuesAround } from './series.js';
 
@@ -68,7 +69,7 @@ export function findBestCombination(
 
       for (const mode of modes) {
         const value = mode === 'series' ? first + second : parallelResistance(first, second);
-        const error = Math.abs(((value - target) / target) * 100);
+        const error = Math.abs(errorPercent(value, target));
 
         // A strict improvement in error always wins; an equal one is settled by balance.
         const improves = error < bestError - 1e-12;
@@ -77,7 +78,7 @@ export function findBestCombination(
 
         bestError = error;
         bestSpread = spread;
-        best = { mode, first, second, value, errorPercent: ((value - target) / target) * 100 };
+        best = { mode, first, second, value, errorPercent: errorPercent(value, target) };
       }
     }
   }

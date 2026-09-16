@@ -22,6 +22,7 @@ import { expectClose } from '../../test-support/close.js';
 import {
   type BusConfig,
   type BusLoad,
+  busSag,
   busValidationContext,
   CURRENT_SINK_COMPLIANCE,
   lumpedRun,
@@ -301,15 +302,24 @@ describe('sweepBus: add load until brownout', () => {
 });
 
 describe('busSagRule', () => {
-  const context = (taps: readonly number[], limit = 5) =>
-    makeValidationContext(
+  const context = (taps: readonly number[], limit = 5) => {
+    const nominal = quantity(12, VOLT);
+    const voltages = taps.map((v) => quantity(v, VOLT));
+
+    return makeValidationContext(
       new Map([
-        ['Vnominal', quantity(12, VOLT)],
+        ['Vnominal', nominal],
         ['sagLimit', quantity(limit, PERCENT)],
       ]),
-      new Map([['Vtaps', taps.map((v) => quantity(v, VOLT))]]),
+      new Map([
+        ['Vtaps', voltages],
+        // The same way `solveBus` works them out, because the rule now reads sag rather than
+        // deriving it — and a test that subtracted here would be the formula written twice.
+        ['sag', voltages.map((v) => busSag(nominal, v))],
+      ]),
       [],
     );
+  };
 
   it('says nothing about an empty context, because tools render half-filled forms', () => {
     expect(evaluateRules([busSagRule], makeValidationContext(new Map(), new Map(), []))).toEqual(

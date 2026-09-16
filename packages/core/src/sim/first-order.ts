@@ -25,6 +25,35 @@ export function riseTimeToTau(riseTime: number): number {
   return riseTime / LN9;
 }
 
+/**
+ * The average of a switched level: on for `duty` of every period, off for the rest.
+ *
+ * `V̄ = D·V` is one formula, wanted by the PWM average voltage, the PWM and GPIO average
+ * currents and the motor's applied voltage. It lives here once rather than in each of them.
+ */
+export function switchedAverage(level: number, duty: number): number {
+  return level * duty;
+}
+
+/*
+ * The three first-order constants the PWM demo needs. They are formulas in their own right,
+ * and Phase 7 turns them into relations with a calculator behind them (BRIEF, Phase 7). Until
+ * then they exist once, here, rather than at each call site — which is also the one place
+ * Phase 7 has to look.
+ */
+export function rcTimeConstant(resistance: number, capacitance: number): number {
+  return resistance * capacitance;
+}
+
+export function rlTimeConstant(inductance: number, resistance: number): number {
+  return inductance / resistance;
+}
+
+/** The corner of a first-order filter, where its response is 3 dB down. */
+export function cornerFrequency(tau: number): number {
+  return 1 / (2 * Math.PI * tau);
+}
+
 export function tauToRiseTime(tau: number): number {
   return tau * LN9;
 }

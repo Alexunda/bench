@@ -142,6 +142,16 @@ export function convert(a: Quantity, target: Unit): Quantity {
   return fromBaseValue(absoluteBaseValue(a), target);
 }
 
+/**
+ * How far `actual` is from `target`, in percent, signed.
+ *
+ * Plain numbers, because its callers work in raw magnitudes: a standard value against a
+ * computed one, a gauge's area against a requested one, a typed value against a derived one.
+ */
+export function errorPercent(actual: number, target: number): number {
+  return ((actual - target) / target) * 100;
+}
+
 /** Comparison within a relative tolerance. False across dimensions rather than throwing. */
 export function quantitiesClose(a: Quantity, b: Quantity, relativeTolerance = 1e-9): boolean {
   if (!dimensionsEqual(a.unit.dimension, b.unit.dimension)) return false;

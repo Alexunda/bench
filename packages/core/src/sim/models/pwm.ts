@@ -7,7 +7,14 @@ import { ledCurrentRule } from '../../relations/rules/index.js';
 import { requireSolved, solve } from '../../relations/solver.js';
 import type { ValidationContext, Warning } from '../../relations/types.js';
 import { makeValidationContext } from '../../relations/validation.js';
-import { relaxAverage, settlingTime } from '../first-order.js';
+import {
+  cornerFrequency,
+  rcTimeConstant,
+  relaxAverage,
+  rlTimeConstant,
+  settlingTime,
+  switchedAverage,
+} from '../first-order.js';
 import type { ChannelSpec, SimModel } from '../types.js';
 
 /**
@@ -182,7 +189,7 @@ function resolve(frequency: number, next: Omit<PwmOptions, 'frequency'>): Operat
       return {
         ...operating,
         resistance,
-        electricalTau: inductance / resistance,
+        electricalTau: rlTimeConstant(inductance, resistance),
         loadTorque: (torque * k * supply) / resistance,
         noLoadSpeed: (supply * k) / (k * k + resistance * MOTOR_FRICTION),
       };
@@ -191,7 +198,7 @@ function resolve(frequency: number, next: Omit<PwmOptions, 'frequency'>): Operat
       const r = toBaseValue(load.resistance);
       const c = toBaseValue(load.capacitance);
       check(r > 0 && c > 0, 'filter resistance and capacitance must be positive');
-      return { ...operating, filterTau: r * c };
+      return { ...operating, filterTau: rcTimeConstant(r, c) };
     }
   }
 }
@@ -413,7 +420,7 @@ export function analyseRcFilter(options: {
   const f = toBaseValue(options.frequency);
   const duty = dutyOf(options.duty);
   const supply = toBaseValue(options.supply);
-  const tau = toBaseValue(options.resistance) * toBaseValue(options.capacitance);
+  const tau = rcTimeConstant(toBaseValue(options.resistance), toBaseValue(options.capacitance));
   check(f > 0 && tau > 0 && supply > 0, 'filter analysis needs positive values');
 
   const period = 1 / f;
@@ -422,13 +429,13 @@ export function analyseRcFilter(options: {
   const cycleFraction = -Math.expm1(-period / tau);
   const maximum = (supply * riseFraction) / cycleFraction;
   const minimum = maximum * Math.exp((-(1 - duty) * period) / tau);
-  const corner = 1 / (2 * Math.PI * tau);
+  const corner = cornerFrequency(tau);
 
   return {
     timeConstant: quantity(tau, SECOND),
     corner: quantity(corner, HERTZ),
     separation: quantity(f / corner, RATIO),
-    average: quantity(duty * supply, VOLT),
+    average: quantity(switchedAverage(supply, duty), VOLT),
     minimum: quantity(minimum, VOLT),
     maximum: quantity(maximum, VOLT),
     ripple: quantity(maximum - minimum, VOLT),
@@ -472,8 +479,8 @@ export function analyseLedPwm(options: {
 
   return {
     onCurrent: quantity(on, AMPERE),
-    averageCurrent: quantity(on * duty, AMPERE),
-    averageVoltage: quantity(duty * toBaseValue(options.supply), VOLT),
+    averageCurrent: quantity(switchedAverage(on, duty), AMPERE),
+    averageVoltage: quantity(switchedAverage(toBaseValue(options.supply), duty), VOLT),
     linearBrightness: quantity(conducts ? duty * 100 : 0, PERCENT),
     perceivedBrightness: quantity(conducts ? lightnessFromLuminance(duty) : 0, PERCENT),
     conducts,
@@ -521,10 +528,10 @@ export function analyseMotorPwm(options: {
   );
 
   return {
-    averageVoltage: quantity(duty * toBaseValue(options.supply), VOLT),
+    averageVoltage: quantity(switchedAverage(toBaseValue(options.supply), duty), VOLT),
     stallCurrent: stall,
     electricalTimeConstant: quantity(
-      toBaseValue(options.inductance) / toBaseValue(options.resistance),
+      rlTimeConstant(toBaseValue(options.inductance), toBaseValue(options.resistance)),
       SECOND,
     ),
     period: quantity(1 / toBaseValue(options.frequency), SECOND),

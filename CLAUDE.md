@@ -178,7 +178,7 @@ Electro/                        # folder name kept; packages are scoped @bench/*
 ├── docs/
 │   ├── BRIEF.md                # the full spec and phase plan
 │   ├── DESIGN.md               # palette, type, layout + the reasoning for every value
-│   └── adr/                    # 0001–0015
+│   └── adr/                    # 0001–0020
 ├── packages/core/src/          # pure TS, zero runtime dependencies
 │   ├── quantity/               # dimension, units, Quantity, arithmetic, prefixes,
 │   │                           #   parse, format, format-latex
@@ -186,6 +186,7 @@ Electro/                        # folder name kept; packages are scoped @bench/*
 │   ├── relations/
 │   │   ├── types.ts            # Relation, Solution, Derivation, ValidationRule, SolveOutcome
 │   │   ├── latex.ts solver.ts validation.ts registry.ts
+│   │   ├── solutions.ts        # solutionKey, statementsOf, solutionSteps (ADR 0016)
 │   │   ├── library/            # ohm, divider, thermal, led, network, battery, conductor,
 │   │   │                       #   variables.ts (every VariableSpec lives here)
 │   │   └── rules/index.ts      # ALL_RULES
@@ -193,6 +194,8 @@ Electro/                        # folder name kept; packages are scoped @bench/*
 │   ├── decibel/                # dB, dB(amplitude), dBm             ├─ relations or units
 │   ├── conductor/awg.ts        # AWG lookup, copper/aluminium ρ    ─┘  (ADR 0012)
 │   ├── perception/lightness.ts # CIE L* — perceived brightness, a function (ADR 0012)
+│   ├── learning/               # sheet.ts (the generated formula sheet), practice.ts
+│   │                           #   (problem generation and marking, ADR 0017)
 │   ├── sim/                    # the Phase 5 kernel: types, rng, buffer, engine, trigger,
 │   │   │                       #   measure, first-order.ts (exact integration, ADR 0015)
 │   │   ├── bus/                # ladder.ts (the O(n) solve), bus.ts (config, sweep, lumpedRun)
@@ -201,14 +204,15 @@ Electro/                        # folder name kept; packages are scoped @bench/*
 └── apps/web/src/
     ├── styles/tokens.css       # the real palette, both themes
     ├── i18n/                   # da.ts, en.ts, types.ts, locale.ts, LocaleProvider.tsx
-    ├── state/preferences.ts    # zustand: theme + locale only
+    ├── state/                  # preferences.ts (theme, locale, course, step toggle) and
+    │                           #   practice-log.ts (attempts + summarise), ADR 0018
     ├── routing/hash.ts         # hand-rolled; route AND tool state in one URL
     ├── tools/
     │   ├── types.ts            # ToolManifest
     │   ├── registry.ts         # import.meta.glob over *.tool.ts and *.tool.tsx
     │   ├── ToolPage.tsx        # renders ANY manifest
     │   ├── presets/led.ts      # LED colours, shared by the calculator and two simulators
-    │   └── *.tool.ts(x)        # fourteen tools, one file each
+    │   └── *.tool.ts(x)        # sixteen tools, one file each
     ├── sim/                    # everything pure behind the instruments: acquire.ts (what the
     │                           #   face shows), geometry.ts, scope-settings.ts (URL keys),
     │                           #   cursor.ts, symbols.ts, links.ts, params.ts, theme.ts,
@@ -297,7 +301,7 @@ Accumulated the hard way. Ignoring these produces failures that look like produc
 - **`expectClose`, never `toBeCloseTo`.** `toBeCloseTo` is absolute, and assertions here span
   1e-12 F to 1e12 Ω. `packages/core/src/test-support/close.ts`.
 - **Web tests render through `renderWithLocale`** (`apps/web/src/test-support/render.tsx`),
-  which resets preferences and supplies the locale provider.
+  which resets preferences _and the practice log_ and supplies the locale provider.
 - **Cleanup is explicit.** Testing Library's auto-cleanup only runs with `globals: true`,
   which this project does not use, so `test-support/setup.ts` calls `afterEach(cleanup)`.
   Without it every query finds several matches.
@@ -317,6 +321,15 @@ Accumulated the hard way. Ignoring these produces failures that look like produc
 - **A simulator gets a long-run test, not just a short one.** Floating-point edge ambiguity
   passed a five-period test and read 2% high over two hundred periods. Count on-samples in
   every one of thousands of periods.
+- **A generator gets hundreds of seeds, not a golden.** A bad draw is rare by construction, so
+  `practice.test.ts` runs 400 seeds and asserts each problem is answerable from exactly what it
+  prints and stays inside every domain it declares. One example would never see the failure.
+- **`expectClose` takes a _relative_ tolerance.** Handing it an absolute one — a problem's own
+  answer tolerance, say — silently tightens the assertion by orders of magnitude. If the thing
+  being checked is "would this be marked correct", call `checkAnswer` instead of re-deriving it.
+- **A second `renderWithLocale` in one test does not replace the first.** Cleanup runs
+  `afterEach`, so both trees are mounted and every query finds two. To test a preference change,
+  render once and drive the store inside `act`.
 
 ## Gotchas that have already cost time
 
@@ -345,12 +358,22 @@ Accumulated the hard way. Ignoring these produces failures that look like produc
   a run straight after a reload is JIT noise. Hash-only navigation does not reload the page.
 - **Prettier reflows lines, so a scripted exact-string edit can silently match nothing.** Assert
   a match count of one.
+- **`Math` is shadowed in any file that imports the formula renderer.** `Math.random()` there
+  resolves to the React component; write `globalThis.Math` and say why.
+- **A legend cell is one text node.** `Resistance [Ω]` is a single string, so
+  `getByText('Resistance')` misses it — match a regex, as with the readout's split digits.
+- **Print rules must not hide chrome by element selector.** `header:first-of-type` also matches
+  the formula sheet's own print-only heading. The app's chrome carries `print:hidden`, which
+  Tailwind generates inside its own `@media print` block.
+- **`%` parses as a unit since Phase 6.** It had never been in the parser's table, so a percent
+  field only accepted a bare number — which a practice answer in percent needs.
 
 ## Status
 
-**Phase 5 complete** (2026-09-15). Phases 0-4 complete (2026-08-28 / 29).
+**Phase 6 complete** (2026-09-16). Phase 5 complete (2026-09-15); phases 0-4 (2026-08-28 / 29).
 
-**Exists now:** fourteen tools — the ten Phase 4 calculators and four simulators.
+**Exists now:** sixteen tools — ten Phase 4 calculators, four simulators, and the two study
+tools this phase added.
 
 | Tool                         | Notes                                                             |
 | ---------------------------- | ----------------------------------------------------------------- |
@@ -377,11 +400,29 @@ record can show, a scale per channel, a trigger (source, slope, level, auto or n
 cursors; a logic analyser on the same window; a multimeter; and a transport with slow motion
 that says when the frame budget has slowed time down.
 
-**1346 tests** — 869 core, 477 web. Core coverage 99.5% / 97.6% / 100% against the 95% gate;
-every Phase 5 core module is at 100% on all four. Bundle **198.8 kB gzipped** against Phase 8's
-200 kB — see the follow-ups.
+| Study tool    | What it is                                                                                               |
+| ------------- | -------------------------------------------------------------------------------------------------------- |
+| Formula sheet | Every relation's statements, its validity note and its legend, filterable by course, printable to A4 PDF |
+| Practice      | Problems drawn from the same relations, marked within 1%, with a log of what keeps going wrong           |
 
-**The acceptance criteria, as measured:**
+Plus a step-by-step toggle that expands any derivation into the rearrangement that produced it,
+and a course filter in the header that narrows the rail, ⌘K, the sheet and the practice mode.
+
+**2350 tests** — 1799 core, 551 web. Core coverage 99.6% / 96.7% / 100% against the 95% gate;
+`learning/` is at 100% of statements. Bundle **208.4 kB gzipped**, now _past_ Phase 8's 200 kB
+budget — see the follow-ups.
+
+**Phase 6's acceptance criteria, as measured:**
+
+- **No formula is written down twice**, with three documented exceptions, each pinned to its
+  relation by a test: the GPIO and motor per-step currents and the E-series pair search
+  (ADR 0019). Everything static that restated a relation was removed.
+- **Adding a relation produces a sheet entry and practice questions**, provided it declares the
+  statements, steps, practice spec and note that `registry.test.ts` now requires (ADR 0016).
+- **Every problem is answerable from exactly what it prints**: 400 seeds are generated, solved
+  from their own stated givens, and marked correct.
+
+**Phase 5's acceptance criteria, as measured:**
 
 - **60 fps.** Per-frame work — simulation, acquisition and painting at 2× — timed in the
   browser: under 1 ms at every default; the heaviest configuration a user can pick, the motor at
@@ -393,6 +434,47 @@ every Phase 5 core module is at 100% on all four. Bundle **198.8 kB gzipped** ag
   together. The PWM RC case has no calculator until Phase 7; BRIEF records the follow-through.
 
 **In progress:** nothing.
+
+### Conventions Phase 6 established
+
+The relation model:
+
+- **A relation is its statements, not one canonical form.** `statement: true` marks the
+  equations the formula sheet prints and the only lines a rearrangement's steps may start from.
+  `canonicalSolution` is gone (ADR 0016).
+- **Every rearrangement carries its steps**, symbolic, and a step either writes a line or
+  `use`s another solution of the same relation — so no line exists twice.
+- **A solution's identity is derived**: `solutionKey` is `solves(sorted requires)`, as
+  `P(I,R)`. Nothing declares an id, and the practice log records this.
+- **A step's sentence says what is done to reach the _next_ line**, the way a textbook writes
+  the operation in the margin. The last step explains the move onto the solved form.
+- **Every relation says when it holds** (`noteKey`) and how to practise it (`practice`).
+
+Generating a problem (ADR 0017):
+
+- **Draw the free inputs, solve the rest, reject the impossible.** Sampling variables
+  independently produces supplies under an LED's forward voltage and 2 MV across a resistor.
+- **Realistic means it exists**: E12 for a resistor, a rail for a supply, a cross-section cable
+  is sold in. The parts of one circuit stay within a decade of each other, per dimension.
+- **A relation may narrow a shared variable's domain for its own context.** `R` is kilohms in
+  Ohm's law and milliohms in a cable.
+- **What is printed is what the answer came from**: givens are rounded to their three figures
+  before the expected value is solved, and a problem whose answer moves more than 0.5% under
+  that rounding is discarded.
+- **Marking is 1%, except on an offset scale**, where a relative tolerance is measured from
+  absolute zero and would accept 71 °C for 75 °C.
+- **Relations are retried individually**, because they do not fail at the same rate: a series
+  network never rejects a draw and an LED circuit often does.
+
+The app:
+
+- **The study tools are panel tools** in a new `study` category — one file each, and the rail,
+  ⌘K, routing and URL state follow as for any tool.
+- **The course filter is a preference**, read by the rail and ⌘K, and also accepted as a URL
+  parameter by the sheet and the practice mode so a shared link shows what the sender saw.
+- **`localStorage` now holds preferences and the practice log**, and nothing else (ADR 0018).
+- **PDF is the browser's print pipeline**, not a library: vector maths, `@page` A4 with 25/30 mm
+  margins, chrome marked `print:hidden` (ADR 0020).
 
 ### Conventions Phase 5 established
 
@@ -472,11 +554,27 @@ The simulators:
 | A sim sample is a base-unit number; the unit lives once on its channel                        | 0013 |
 | Simulators take static physics from the calculators' relations and are pinned to them by test | 0014 |
 | Exact first-order integration; 8-bit PWM; a sample reports the step that starts at it         | 0015 |
+| A relation states its equations, expands its rearrangements, and says how to practise it      | 0016 |
+| A practice problem is a circuit that could exist: draw the inputs, solve the rest, reject     | 0017 |
+| `localStorage` holds preferences and the practice log, and nothing else                       | 0018 |
+| A formula exists once; hot loops and the E-series search are the three pinned exceptions      | 0019 |
+| The formula sheet is printed through the browser, not generated by a PDF library              | 0020 |
 
 ### How to add a relation
 
-One file in `packages/core/src/relations/library/`, then one line in `registry.ts`. The
-registry integrity tests check the rest.
+One file in `packages/core/src/relations/library/`, then one line in `registry.ts`. Since
+Phase 6 a relation carries four more things, and `registry.test.ts` fails without them:
+
+- **`statement: true`** on each defining equation — what the formula sheet prints.
+- **`steps`** on every other solution: the rearrangement, symbolic, starting with a `use` of a
+  statement. A step's sentence says what is done to reach the next line.
+- **`practice`** — the free inputs to sample, `alongside` for a relation a problem needs to be
+  completable, and `domains` where a shared variable means something different here.
+- **`noteKey`** — when the statements hold.
+
+Both dictionaries then need the note and every step's explanation; `dictionaries.test.ts`
+enumerates them. Nothing else changes: the sheet, the step-by-step toggle and the practice
+mode pick the relation up on their own.
 
 ### How to add a simulator
 
@@ -491,20 +589,32 @@ registry integrity tests check the rest.
 4. **A `CalculatorLink`** built with `calculatorHref`, carrying the simulator's own numbers.
 5. **A smoke run** of the model from plain Node against `dist/`, before trusting the readouts.
 
-**Next: Phase 6 — the learning layer.** Its kickoff asks whether the relation registry carries
-enough metadata for a formula sheet and a quiz generator. Two things from Phase 5 bear on the
-answer:
+### How to add a study page
 
-- **Simulators are not relations**, but they hold formulas outside the registry: the RC corner
-  and the PWM ripple closed form, CIE L*, and the motor's `n = D − load`. ADR 0014 lists them.
-  The sheet has to decide whether functions like L* and dB belong on it.
-- **Relation `steps` are declared but unused** — they are what the step-by-step toggle expands.
+Both study tools are panel tools in the `study` category, so the one-file rule holds: one
+`*.tool.tsx` under `apps/web/src/tools/`, with its data coming from `@bench/core`
+(`formulaSheet`, `generateProblem`, `checkAnswer`). Neither computes anything itself.
+
+**Next: Phase 7 — digital and AC expansion.** Its kickoff asks which of the listed tools do not
+fit the existing `Relation` model. Four things from Phase 6 bear on the answer:
+
+- **A new relation costs more metadata now**: statements, steps, a practice spec and a note.
+  That is the price of a tool that also teaches, and the tests enforce it.
+- **02138 has no relations yet**, so its formula sheet and practice mode are empty by design.
+  The digital relations are what fill them; the tools tagged 02138 already show in its filter.
+- **`τ = RC`, `τ = L/R` and the corner frequency live once each in `sim/first-order.ts`**,
+  waiting to become relations. When they do, the PWM demo takes them from there and its RC case
+  gains the calculator link it was deliberately left without (ADR 0019, ADR 0014).
+- **dB and CIE L\* stay off the formula sheet** for now, because they are functions rather than
+  relations (ADR 0012). dB belongs on it when Phase 7 brings Bode plots; L* never does.
 
 ## Known follow-ups (not blocking)
 
-- **The bundle is 198.8 kB gzipped against Phase 8's 200 kB budget.** Everything loads up front:
-  the tool registry's glob is eager (ADR 0011) and KaTeX is imported at the root. Phase 8 has to
-  lazy-load KaTeX and code-split tool panels, or the budget is spent before it starts.
+- **The bundle is 208.4 kB gzipped, past Phase 8's 200 kB budget.** Phase 6 added about 10 kB
+  of study pages and locale strings to a bundle that was already at 198.8. Everything loads up
+  front: the tool registry's glob is eager (ADR 0011) and KaTeX is imported at the root. Phase 8
+  has to lazy-load KaTeX and code-split tool panels — the budget is now overspent, not merely
+  spent.
 - **Components still format numbers in Phase 3–4 code** — `toFixed`/`toPrecision` in
   `unit-converter.tool.tsx`, `eseries-finder.tool.tsx`, `ESeriesChip.tsx` and the conductor
   tool's `annotate`. A rule 4 slip found in passing; none of the Phase 5 code does it.

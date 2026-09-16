@@ -34,9 +34,15 @@ function keysCoreEmits(): readonly string[] {
 
   for (const relation of ALL_RELATIONS) {
     keys.add(relation.nameKey);
+    // The formula sheet prints the conditions, and the step-by-step toggle prints the
+    // sentence beside every line of a rearrangement. Both are core's text to emit.
+    keys.add(relation.noteKey);
     keys.add(`category.${relation.category}`);
     for (const variable of relation.variables) keys.add(variable.labelKey);
-    for (const solution of relation.solutions) keys.add(solution.explanationKey);
+    for (const solution of relation.solutions) {
+      keys.add(solution.explanationKey);
+      for (const step of solution.steps ?? []) keys.add(step.explanationKey);
+    }
   }
 
   for (const rule of ALL_RULES) keys.add(rule.messageKey);

@@ -239,6 +239,29 @@ One exception, found when planning the phase: the PWM demo's RC low-pass case ha
 
 **Done when:** No formula is written down twice anywhere in the repo. Adding a relation in core automatically produces a formula-sheet entry and practice questions.
 
+Five things the phase settled, recorded because the spec above did not anticipate them:
+
+- **The registry did not carry enough metadata**, and the answer to the kickoff question was
+  no. A relation now marks which of its solutions are *statements* (the equations the sheet
+  prints and the only place a rearrangement's steps may start), every other solution carries
+  the steps that reach it, and each relation declares how to build a practice problem from it
+  plus a note saying when its statements hold. `canonicalSolution` is gone — it could not
+  describe a relation that is more than one equation, which six of the nine are. See ADR 0016.
+- **A practice problem is a circuit, not a set of independent draws.** Drawing each variable
+  from its own domain produces supplies below an LED's forward voltage and taps above their own
+  supply. The generator draws the free inputs, solves the rest and discards anything
+  impossible. ADR 0017.
+- **PDF export is the browser's**, through a print stylesheet with `@page` A4 and wide
+  margins. A PDF library would add dependencies and rasterise the maths. ADR 0020.
+- **"No formula written down twice" holds for everything static**, and keeps ADR 0014's
+  exception for per-step simulator arithmetic and the E-series pair search, each pinned to its
+  relation by a test. ADR 0019 lists them exhaustively.
+- **02138 has no relations until Phase 7.** Its formula sheet and practice mode are honestly
+  empty rather than absent, and the per-course filter works on the tools it does have.
+
+Phase 7 inherits the obligation: a new relation declares statements, steps, a practice spec
+and a note, or `registry.test.ts` fails.
+
 > **Kickoff:** Phase 6 from `docs/BRIEF.md`. Confirm first that the relation registry from Phase 2 carries enough metadata for the formula sheet and quiz generator. If it does not, propose the metadata extension before building anything.
 
 ---

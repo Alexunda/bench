@@ -1,13 +1,13 @@
-import { convert } from '../quantity/arithmetic.js';
+import { convert, errorPercent } from '../quantity/arithmetic.js';
 import { formatQuantityText } from '../quantity/format.js';
 import { quantityToLatex } from '../quantity/format-latex.js';
 import type { Quantity } from '../quantity/quantity.js';
 import { makeRenderer } from './latex.js';
+import { solutionKey, solutionSteps } from './solutions.js';
 import type {
   Conflict,
   Derivation,
   DerivationInput,
-  DerivationStep,
   Relation,
   Solution,
   SolutionInputs,
@@ -141,14 +141,10 @@ export function solve(input: SolveInput): SolveOutcome {
     const symbolic = makeRenderer(relation, solution.solves, values, lists, 'symbolic');
     const substituted = makeRenderer(relation, solution.solves, values, lists, 'substituted');
 
-    const steps: DerivationStep[] = (solution.steps ?? []).map((step) => ({
-      latex: step.latex(substituted),
-      explanationKey: step.explanationKey,
-    }));
-
     derivations.push({
       relationId: relation.id,
       solves: solution.solves,
+      solutionKey: solutionKey(solution),
       result,
       symbolicLatex: solution.latex(symbolic),
       substitutedLatex: solution.latex(substituted),
@@ -156,7 +152,9 @@ export function solve(input: SolveInput): SolveOutcome {
       inputs,
       explanationKey: solution.explanationKey,
       explanationParams,
-      steps,
+      // Symbolic, and rendered without reference to the values: the rearrangement happened
+      // before any number was involved, which is how it is done on paper.
+      steps: solutionSteps(relation, solution),
     });
 
     values.set(solution.solves, result);
@@ -212,15 +210,15 @@ function findConflicts(
       const derived = convert(solution.compute(makeInputs()), spec.unit);
       if (given.value === 0) continue;
 
-      const errorPercent = ((derived.value - given.value) / given.value) * 100;
-      if (Math.abs(errorPercent) <= tolerance) continue;
+      const error = errorPercent(derived.value, given.value);
+      if (Math.abs(error) <= tolerance) continue;
 
       conflicts.push({
         id: solution.solves,
         given,
         derived,
         relationId: relation.id,
-        errorPercent,
+        errorPercent: error,
       });
       reported.add(solution.solves);
     }

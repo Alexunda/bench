@@ -1,5 +1,6 @@
 import type { RelationCategory } from '@bench/core';
 
+import type { CourseFilter } from '../state/preferences.js';
 import type { ToolManifest } from './types.js';
 
 /**
@@ -24,6 +25,8 @@ const CATEGORY_ORDER: readonly RelationCategory[] = [
   'digital',
   // Last, because a simulator is where you go after the arithmetic, not instead of it.
   'simulation',
+  // Then the material behind all of it: the formulas themselves, and practice on them.
+  'study',
 ];
 
 function categoryRank(category: RelationCategory): number {
@@ -39,9 +42,21 @@ export function toolById(id: string): ToolManifest | undefined {
   return ALL_TOOLS.find((tool) => tool.id === id);
 }
 
+/**
+ * The tools for one course, or all of them.
+ *
+ * One list, filtered once: the rail, ⌘K and anything else that lists tools read it, so they
+ * cannot disagree about what a course contains.
+ */
+export function toolsForCourse(course: CourseFilter): readonly ToolManifest[] {
+  return course === 'all' ? ALL_TOOLS : ALL_TOOLS.filter((tool) => tool.courses.includes(course));
+}
+
 /** Categories that actually contain a tool, in display order. */
-export function populatedCategories(): readonly RelationCategory[] {
-  return CATEGORY_ORDER.filter((category) => ALL_TOOLS.some((tool) => tool.category === category));
+export function populatedCategories(
+  tools: readonly ToolManifest[] = ALL_TOOLS,
+): readonly RelationCategory[] {
+  return CATEGORY_ORDER.filter((category) => tools.some((tool) => tool.category === category));
 }
 
 export { CATEGORY_ORDER };

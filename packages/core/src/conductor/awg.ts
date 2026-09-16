@@ -10,6 +10,8 @@
  * 0000 represented as 0, −1, −2 and −3.
  */
 
+import { errorPercent } from '../quantity/arithmetic.js';
+
 export const SMALLEST_GAUGE = 40;
 export const LARGEST_GAUGE = -3;
 
@@ -46,9 +48,9 @@ export function nearestGauge(squareMillimetres: number): GaugeMatch {
 
   for (let gauge = LARGEST_GAUGE; gauge <= SMALLEST_GAUGE; gauge += 1) {
     const area = awgToSquareMillimetres(gauge);
-    const errorPercent = ((area - squareMillimetres) / squareMillimetres) * 100;
-    if (!best || Math.abs(errorPercent) < Math.abs(best.errorPercent)) {
-      best = { gauge, label: formatGauge(gauge), area, errorPercent };
+    const error = errorPercent(area, squareMillimetres);
+    if (!best || Math.abs(error) < Math.abs(best.errorPercent)) {
+      best = { gauge, label: formatGauge(gauge), area, errorPercent: error };
     }
   }
 

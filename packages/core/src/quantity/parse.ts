@@ -14,6 +14,7 @@ import {
   KELVIN,
   KELVIN_PER_WATT,
   OHM,
+  PERCENT,
   RATIO,
   SECOND,
   SQUARE_METRE,
@@ -99,6 +100,9 @@ const UNITS_BY_SYMBOL: ReadonlyMap<string, Unit> = new Map([
   ['h', HOUR],
   ['mm²', SQUARE_MILLIMETRE],
   ['m²', SQUARE_METRE],
+  // A percentage is a number somebody types: a drop budget, a duty cycle, an answer in the
+  // practice mode. It is unambiguous — no prefix, no collision with another symbol.
+  ['%', PERCENT],
 ]);
 
 /*

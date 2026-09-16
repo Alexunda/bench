@@ -1,9 +1,11 @@
 import { conductorSizing } from '../../relations/library/conductor.js';
+import { ohmsLaw } from '../../relations/library/ohm.js';
 import { requireSolved, solve } from '../../relations/solver.js';
 import type { ValidationContext } from '../../relations/types.js';
 import { makeValidationContext } from '../../relations/validation.js';
+import { add, subtract } from '../../quantity/arithmetic.js';
 import { type Quantity, quantity, toBaseValue } from '../../quantity/quantity.js';
-import { AMPERE, METRE, OHM, PERCENT, RATIO, VOLT, WATT } from '../../quantity/units.js';
+import { AMPERE, METRE, OHM, RATIO, VOLT, WATT } from '../../quantity/units.js';
 import { type SquareProgram, squareLevelAt } from '../first-order.js';
 import { createLadderWorkspace, type LadderInput, solveLadder } from './ladder.js';
 
@@ -94,6 +96,44 @@ function requireNonNegative(q: Quantity, name: string): number {
     throw new RangeError(`bus ${name} must not be negative, got ${base}`);
   }
   return base;
+}
+
+/**
+ * Dissipation, from Ohm's law rather than from `I²R` written out again here.
+ *
+ * Called once per configuration change — `solveBus` is not in the frame loop, `solveLadder`
+ * is — so the cost of going through the solver buys the guarantee that the bus's power
+ * accounting and the calculators' cannot drift apart.
+ */
+function dissipation(given: { readonly I: number; readonly R?: number; readonly V?: number }) {
+  const outcome = solve({
+    relations: [ohmsLaw],
+    given: [
+      { id: 'I', value: quantity(given.I, AMPERE) },
+      given.R === undefined
+        ? { id: 'V', value: quantity(given.V as number, VOLT) }
+        : { id: 'R', value: quantity(given.R, OHM) },
+    ],
+  });
+  return requireSolved(outcome, 'P');
+}
+
+/**
+ * How far below the source a tap sits, as a percentage.
+ *
+ * This is the conductor calculator's drop percentage with the bus's own numbers — what is
+ * lost, over what was offered — so the sag on the bus and the drop in the calculator are one
+ * definition. Exported because `busSagRule` reads it rather than subtracting again.
+ */
+export function busSag(openCircuit: Quantity, tapVoltage: Quantity): Quantity {
+  const outcome = solve({
+    relations: [conductorSizing],
+    given: [
+      { id: 'V', value: subtract(openCircuit, tapVoltage) },
+      { id: 'Vsource', value: openCircuit },
+    ],
+  });
+  return requireSolved(outcome, 'dropPercent');
 }
 
 /** The resistance of one segment, from the relation the conductor calculator uses. */
@@ -250,29 +290,30 @@ export function solveBus(
   const loadCurrents: Quantity[] = [];
   const sag: Quantity[] = [];
   const limited: boolean[] = [];
-  let loadPower = 0;
+  let loadPower = quantity(0, WATT);
   for (let tap = 0; tap < bus.tapCount; tap += 1) {
     const p = bus.position[tap] as number;
     const v = work.taps[p] as number;
     const i = work.loadCurrents[p] as number;
     taps.push(quantity(v, VOLT));
     loadCurrents.push(quantity(i, AMPERE));
-    sag.push(quantity(((openCircuit - v) / openCircuit) * 100, PERCENT));
+    sag.push(busSag(quantity(openCircuit, VOLT), quantity(v, VOLT)));
     limited.push(work.limited[p] === 1);
-    loadPower += v * i;
+    loadPower = add(loadPower, dissipation({ I: i, V: v }));
   }
 
-  let conductorPower = 0;
+  let conductorPower = quantity(0, WATT);
   const segments: BusSegment[] = bus.order.map((tap, p) => {
     const r = bus.input.segments[p] as number;
     const i = work.segmentCurrents[p] as number;
-    conductorPower += i * i * r;
+    const heat = dissipation({ I: i, R: r });
+    conductorPower = add(conductorPower, heat);
     return {
       from: p === 0 ? undefined : bus.order[p - 1],
       to: tap,
       resistance: bus.segmentResistance[p] as Quantity,
       current: quantity(i, AMPERE),
-      dissipation: quantity(i * i * r, WATT),
+      dissipation: heat,
     };
   });
 
@@ -285,10 +326,10 @@ export function solveBus(
     segments,
     total: quantity(work.total, AMPERE),
     power: {
-      delivered: quantity(openCircuit * work.total, WATT),
-      source: quantity(work.total * work.total * bus.input.internal, WATT),
-      conductors: quantity(conductorPower, WATT),
-      loads: quantity(loadPower, WATT),
+      delivered: dissipation({ I: work.total, V: openCircuit }),
+      source: dissipation({ I: work.total, R: bus.input.internal }),
+      conductors: conductorPower,
+      loads: loadPower,
     },
   };
 }
@@ -410,7 +451,11 @@ export function busValidationContext(
       ['Vnominal', config.openCircuit],
       ['sagLimit', sagLimit],
     ]),
-    new Map([['Vtaps', solution.taps]]),
+    // The sag the solution already worked out, rather than a second subtraction in the rule.
+    new Map([
+      ['Vtaps', solution.taps],
+      ['sag', solution.sag],
+    ]),
     [],
   );
 }

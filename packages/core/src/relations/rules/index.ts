@@ -98,14 +98,10 @@ export const dividerLoadingRule: ValidationRule = {
       ratio: ratio.toFixed(1),
     };
 
-    // When both taps are known, say by how much the unloaded formula is wrong.
-    const unloaded = context.value('Vout');
-    const loaded = context.value('VoutLoaded');
-    if (unloaded && loaded && unloaded.value !== 0) {
-      params['errorPercent'] = (((loaded.value - unloaded.value) / unloaded.value) * 100).toFixed(
-        1,
-      );
-    }
+    // How wrong the unloaded formula is here comes from the relation that defines it, not
+    // from a second subtraction in this rule.
+    const error = context.value('loadingError');
+    if (error) params['errorPercent'] = error.value.toFixed(1);
 
     return [
       {
@@ -156,26 +152,24 @@ export const busSagRule: ValidationRule = {
   severity: 'caution',
   messageKey: 'warning.busSag.approaching',
   evaluate: (context) => {
-    const nominal = context.value('Vnominal');
     const limit = context.value('sagLimit');
     const taps = context.list('Vtaps');
-    if (!nominal || !limit || !taps || taps.length === 0) return NONE;
+    // The sag each tap sits at is worked out where the bus is solved, by the same relation
+    // the conductor calculator uses for a drop. This rule reads it rather than redoing it.
+    const sags = context.list('sag');
+    if (!limit || !taps || !sags || sags.length === 0) return NONE;
 
-    const supply = toBaseValue(nominal);
     const allowed = toBaseValue(limit);
-    if (!(supply > 0) || !(allowed > 0)) return NONE;
+    if (!(allowed > 0)) return NONE;
 
     let worst = 0;
-    let lowest = taps[0] as (typeof taps)[number];
-    taps.forEach((tap, index) => {
-      if (toBaseValue(tap) < toBaseValue(lowest)) {
-        lowest = tap;
-        worst = index;
-      }
+    sags.forEach((value, index) => {
+      if (toBaseValue(value) > toBaseValue(sags[worst] as (typeof sags)[number])) worst = index;
     });
 
-    const sag = (supply - toBaseValue(lowest)) / supply;
-    if (!Number.isFinite(sag) || sag < allowed * 0.6) return NONE;
+    const sag = toBaseValue(sags[worst] as (typeof sags)[number]);
+    const lowest = taps[worst];
+    if (!lowest || !Number.isFinite(sag) || sag < allowed * 0.6) return NONE;
 
     const params = {
       tap: String.fromCharCode(65 + worst),

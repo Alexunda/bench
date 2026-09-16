@@ -22,12 +22,14 @@ export const seriesNetwork: Relation = {
   nameKey: 'relation.network.series.name',
   courses: ['34600'],
   category: 'network',
-  canonicalSolution: 'Rseries',
+  noteKey: 'relation.network.series.note',
   variables: [R_LIST, R_TOTAL_SERIES],
+  practice: { sample: ['Rlist'] },
   solutions: [
     {
       solves: 'Rseries',
       requires: ['Rlist'],
+      statement: true,
       compute: ({ list }) => list('Rlist').reduce((total, r) => add(total, r), quantity(0, OHM)),
       latex: (w) => `${w('Rseries')} = ${w('Rlist')}`,
       explanationKey: 'relation.network.series.explain',
@@ -40,12 +42,14 @@ export const parallelNetwork: Relation = {
   nameKey: 'relation.network.parallel.name',
   courses: ['34600'],
   category: 'network',
-  canonicalSolution: 'Rparallel',
+  noteKey: 'relation.network.parallel.note',
   variables: [R_LIST, R_TOTAL_PARALLEL],
+  practice: { sample: ['Rlist'] },
   solutions: [
     {
       solves: 'Rparallel',
       requires: ['Rlist'],
+      statement: true,
       compute: ({ list }) => {
         const resistors = list('Rlist');
         // No legs at all is an open circuit, not a division by zero.

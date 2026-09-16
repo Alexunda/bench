@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useLocale } from '../i18n/locale.js';
-import { ALL_TOOLS } from '../tools/registry.js';
+import { usePreferences } from '../state/preferences.js';
+import { toolsForCourse } from '../tools/registry.js';
 import type { ToolManifest } from '../tools/types.js';
 
 /**
@@ -18,21 +19,23 @@ export function CommandPalette({
   readonly onSelect: (tool: ToolManifest) => void;
 }) {
   const { t, locale } = useLocale();
+  const course = usePreferences((state) => state.course);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const matches = useMemo(() => {
+    const tools = toolsForCourse(course);
     const needle = query.trim().toLowerCase();
-    if (needle === '') return ALL_TOOLS;
+    if (needle === '') return tools;
 
-    return ALL_TOOLS.filter((tool) => {
+    return tools.filter((tool) => {
       const haystack = [tool.title[locale], tool.blurb[locale], ...tool.keywords[locale], tool.id]
         .join(' ')
         .toLowerCase();
       return haystack.includes(needle);
     });
-  }, [query, locale]);
+  }, [query, locale, course]);
 
   useEffect(() => {
     if (!open) return;
