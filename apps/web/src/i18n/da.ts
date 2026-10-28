@@ -391,8 +391,6 @@ export const da: Dictionary = {
     'Ripplen er omtrent proportional med knækfrekvensen over PWM-frekvensen. Flyt knækket en dekade ned, og den falder til en tiendedel; prisen er et filter, der er ti gange så længe om at falde til ro.',
   'ui.pwm.resistance': 'Modstand',
   'ui.pwm.capacitance': 'Kapacitans',
-  'ui.pwm.rcNoCalculator':
-    'Der er endnu ingen RC-beregner at sammenligne med — RC-kredsløb og filtre kommer med AC-værktøjerne.',
   'ui.pwm.stall': 'ved stilstand',
   'ui.pwm.windingTau': 'viklingens τ',
   'ui.pwm.period': 'PWM-periode',
@@ -561,4 +559,426 @@ export const da: Dictionary = {
   'relation.conductor.step.A.2': 'Divider med modstanden på begge sider.',
   'relation.conductor.step.L.1': 'En leders modstand. Gang med tværsnittet på begge sider.',
   'relation.conductor.step.L.2': 'Divider med resistiviteten på begge sider.',
+
+  // --- fase 7a: AC og resten af 34600 ---------------------------------------------------
+  'ui.variant': 'Variant',
+
+  'variable.f': 'Frekvens',
+  'variable.T': 'Periode',
+  'variable.C': 'Kapacitans',
+  'variable.Lind': 'Induktans',
+  'variable.XC': 'Kapacitiv reaktans',
+  'variable.XL': 'Induktiv reaktans',
+  'variable.tau': 'Tidskonstant',
+  'variable.fc': 'Knækfrekvens',
+  'variable.t': 'Tid efter springet',
+  'variable.V0': 'Startspænding',
+  'variable.Vinf': 'Slutspænding',
+  'variable.Vt': 'Kondensatorspænding ved t',
+  'variable.I0': 'Startstrøm',
+  'variable.Iinf': 'Slutstrøm',
+  'variable.It': 'Spolestrøm ved t',
+  'variable.gain': 'Forstærkning',
+  'variable.phase': 'Fase',
+  'variable.Vp': 'Topværdi',
+  'variable.Vpp': 'Top-til-top',
+  'variable.Vrms': 'Effektivværdi (RMS)',
+  'variable.Vavg': 'Ensrettet middelværdi',
+  'variable.R3': 'Modstand ud til klemmerne',
+  'variable.Vth': 'Thévenin-spænding',
+  'variable.Rth': 'Thévenin-modstand',
+  'variable.IN': 'Norton-strøm',
+  'variable.Pmax': 'Største effekt en belastning kan få',
+  'variable.V1': 'Kilde 1',
+  'variable.V2': 'Kilde 2',
+  'variable.R1.source': 'Modstand i kilde 1',
+  'variable.R2.source': 'Modstand i kilde 2',
+  'variable.R3.shared': 'Fælles modstand',
+  'variable.R.load': 'Belastningsmodstand',
+  'variable.I.load': 'Belastningsstrøm',
+  'variable.V.load': 'Spænding over belastningen',
+  'variable.P.load': 'Effekt i belastningen',
+  'variable.Ra': 'Stjernemodstand ved a',
+  'variable.Rb': 'Stjernemodstand ved b',
+  'variable.Rc': 'Stjernemodstand ved c',
+  'variable.Rab': 'Trekantmodstand a–b',
+  'variable.Rbc': 'Trekantmodstand b–c',
+  'variable.Rca': 'Trekantmodstand c–a',
+  'variable.RA': 'Tidsmodstand RA',
+  'variable.RB': 'Tidsmodstand RB',
+  'variable.tH': 'Tid høj',
+  'variable.tL': 'Tid lav',
+  'variable.tw': 'Pulsbredde',
+  'variable.duty': 'Tastforhold',
+  'variable.VinMin': 'Laveste indgangsspænding',
+  'variable.VinMax': 'Højeste indgangsspænding',
+  'variable.Vz': 'Zenerspænding',
+  'variable.IzMin': 'Mindste zenerstrøm',
+  'variable.IzMax': 'Zenerstrøm, værste tilfælde',
+  'variable.ILmax': 'Største belastningsstrøm',
+  'variable.ILmin': 'Mindste belastningsstrøm',
+  'variable.Pz': 'Effekt i zenerdioden, værste tilfælde',
+  'variable.PzRated': 'Zenerdiodens mærkeeffekt',
+
+  'relation.reactance.capacitive.name': 'Kapacitiv reaktans',
+  'relation.reactance.capacitive.note':
+    'For en sinus med frekvensen f, når den er faldet til ro. Reaktansen er en størrelse i ohm; strømmen i en kondensator er 90° foran spændingen, og derfor lægges den ikke bare sammen med en modstand.',
+  'relation.reactance.capacitive.explain.XC':
+    'En kondensator lader mere strøm gå, jo hurtigere spændingen ændrer sig, så reaktansen falder, når frekvensen stiger.',
+  'relation.reactance.capacitive.explain.C':
+    'Den kapacitans, der har denne reaktans ved denne frekvens.',
+  'relation.reactance.capacitive.explain.f':
+    'Den frekvens, hvor denne kondensator har denne reaktans.',
+  'relation.reactance.capacitive.step.C.1':
+    'Gang med kapacitansen og divider med reaktansen på begge sider.',
+  'relation.reactance.capacitive.step.f.1':
+    'Gang med frekvensen og divider med reaktansen på begge sider.',
+  'relation.reactance.inductive.name': 'Induktiv reaktans',
+  'relation.reactance.inductive.note':
+    'For en sinus med frekvensen f, når den er faldet til ro. Strømmen i en spole er 90° bagud i forhold til spændingen.',
+  'relation.reactance.inductive.explain.XL':
+    'En spole modsætter sig ændringer i strømmen, og jo hurtigere ændringen er, jo mere, så reaktansen stiger med frekvensen.',
+  'relation.reactance.inductive.explain.Lind':
+    'Den induktans, der har denne reaktans ved denne frekvens.',
+  'relation.reactance.inductive.explain.f': 'Den frekvens, hvor denne spole har denne reaktans.',
+  'relation.reactance.inductive.step.Lind.1': 'Divider med 2π gange frekvensen på begge sider.',
+  'relation.reactance.inductive.step.f.1': 'Divider med 2π gange induktansen på begge sider.',
+
+  'relation.firstOrder.rc.name': 'RC-tidskonstant',
+  'relation.firstOrder.rc.note':
+    'R er den modstand, kondensatoren ser: med alle kilder kortsluttet, Thévenin-modstanden over dens klemmer.',
+  'relation.firstOrder.rc.explain.tau':
+    'En større modstand lukker mindre strøm ind, og en større kondensator skal bruge mere af den, så begge gør opladningen langsommere.',
+  'relation.firstOrder.rc.explain.R':
+    'Den modstand, der giver denne tidskonstant med denne kondensator.',
+  'relation.firstOrder.rc.explain.C':
+    'Den kapacitans, der giver denne tidskonstant med denne modstand.',
+  'relation.firstOrder.rc.step.R.1': 'Divider med kapacitansen på begge sider.',
+  'relation.firstOrder.rc.step.C.1': 'Divider med modstanden på begge sider.',
+  'relation.firstOrder.rl.name': 'RL-tidskonstant',
+  'relation.firstOrder.rl.note':
+    'R er alt det, spolens strøm løber igennem, også spolens egen viklingsmodstand.',
+  'relation.firstOrder.rl.explain.tau':
+    'En større induktans holder strømmen tilbage længere; en større modstand får den til at falde til ro hurtigere.',
+  'relation.firstOrder.rl.explain.Lind':
+    'Den induktans, der giver denne tidskonstant med denne modstand.',
+  'relation.firstOrder.rl.explain.R': 'Den modstand, der giver denne tidskonstant med denne spole.',
+  'relation.firstOrder.rl.step.Lind.1': 'Gang med modstanden på begge sider.',
+  'relation.firstOrder.rl.step.R.1':
+    'Gang med modstanden og divider med tidskonstanten på begge sider.',
+  'relation.firstOrder.corner.name': 'Knækfrekvens',
+  'relation.firstOrder.corner.note':
+    'For et førsteordensfilter, med τ = RC eller τ = L/R. Ved knækfrekvensen er udgangen 1/√2 af indgangen — 3 dB nede — og 45° faseforskudt.',
+  'relation.firstOrder.corner.explain.fc':
+    'Jo hurtigere kredsløbet reagerer, jo højere en frekvens kan det følge, før filteret begynder at bide.',
+  'relation.firstOrder.corner.explain.tau':
+    'Den tidskonstant, et filter skal have, for at knækket ligger her.',
+  'relation.firstOrder.corner.step.tau.1':
+    'Gang med tidskonstanten og divider med knækfrekvensen på begge sider.',
+
+  'relation.firstOrder.capacitorStep.name': 'RC-steprespons',
+  'relation.firstOrder.capacitorStep.note':
+    'Efter et spring ved t = 0, hvor intet andet ændrer sig. Opladning starter ved V0 = 0; afladning ender ved V∞ = 0. Efter 5τ er spændingen inden for 1 % af slutværdien, og derfor kaldes 5τ indsvunget.',
+  'relation.firstOrder.capacitorStep.explain.at':
+    'I hver tidskonstant tilbagelægger kondensatoren 63 % af det, der mangler, så den nærmer sig slutspændingen uden helt at nå den.',
+  'relation.firstOrder.capacitorStep.explain.t':
+    'Hvor mange tidskonstanter det tager at nå så langt, gange længden af én.',
+  'relation.firstOrder.capacitorStep.explain.tau':
+    'At nå denne spænding på dette tidspunkt fastlægger, hvor lang én tidskonstant er.',
+  'relation.firstOrder.capacitorStep.step.t.1':
+    'Træk slutspændingen fra på begge sider, og divider med hele springet.',
+  'relation.firstOrder.capacitorStep.step.t.2': 'Tag den naturlige logaritme på begge sider.',
+  'relation.firstOrder.capacitorStep.step.t.3':
+    'Gang med minus tidskonstanten på begge sider; vendes brøken på hovedet, forsvinder minusset.',
+  'relation.firstOrder.capacitorStep.step.tau.1':
+    'Træk slutspændingen fra på begge sider, og divider med hele springet.',
+  'relation.firstOrder.capacitorStep.step.tau.2': 'Tag den naturlige logaritme på begge sider.',
+  'relation.firstOrder.capacitorStep.step.tau.3':
+    'Vend brøken på hovedet, så minusset forsvinder, og isolér tidskonstanten.',
+  'relation.firstOrder.inductorStep.name': 'RL-steprespons',
+  'relation.firstOrder.inductorStep.note':
+    'Efter et spring ved t = 0. Strømmen går fra I0 mod I∞ — forsyningen divideret med modstanden — og er inden for 1 % af den efter 5τ.',
+  'relation.firstOrder.inductorStep.explain.at':
+    'I hver tidskonstant tilbagelægger strømmen 63 % af det, der mangler, så den nærmer sig slutværdien uden helt at nå den.',
+  'relation.firstOrder.inductorStep.explain.t':
+    'Hvor mange tidskonstanter det tager at nå så langt, gange længden af én.',
+  'relation.firstOrder.inductorStep.explain.tau':
+    'At nå denne strøm på dette tidspunkt fastlægger, hvor lang én tidskonstant er.',
+  'relation.firstOrder.inductorStep.step.t.1':
+    'Træk slutstrømmen fra på begge sider, og divider med hele springet.',
+  'relation.firstOrder.inductorStep.step.t.2': 'Tag den naturlige logaritme på begge sider.',
+  'relation.firstOrder.inductorStep.step.t.3':
+    'Gang med minus tidskonstanten på begge sider; vendes brøken på hovedet, forsvinder minusset.',
+  'relation.firstOrder.inductorStep.step.tau.1':
+    'Træk slutstrømmen fra på begge sider, og divider med hele springet.',
+  'relation.firstOrder.inductorStep.step.tau.2': 'Tag den naturlige logaritme på begge sider.',
+  'relation.firstOrder.inductorStep.step.tau.3':
+    'Vend brøken på hovedet, så minusset forsvinder, og isolér tidskonstanten.',
+
+  'relation.filter.lowPass.name': 'Førsteordens lavpasfilter',
+  'relation.filter.lowPass.note':
+    'For en sinus i stationær tilstand, uden noget, der belaster udgangen. |H| er udgangens amplitude divideret med indgangens; i decibel er det 20·log₁₀|H|, som Bode-plottet viser.',
+  'relation.filter.lowPass.explain.gain':
+    'Under knækket kommer næsten alt igennem; over det falder udgangen en faktor ti for hver tidobling af frekvensen.',
+  'relation.filter.lowPass.explain.phase':
+    'Udgangen halter efter indgangen — 45° ved knækket og tæt på 90° langt over det.',
+  'relation.filter.lowPass.explain.f':
+    'Den frekvens, hvor filteret slipper denne brøkdel af indgangen igennem.',
+  'relation.filter.lowPass.step.f.1': 'Kvadrér begge sider, og vend dem på hovedet.',
+  'relation.filter.lowPass.step.f.2':
+    'Træk én fra på begge sider, tag kvadratroden, og gang med knækfrekvensen.',
+  'relation.filter.highPass.name': 'Førsteordens højpasfilter',
+  'relation.filter.highPass.note':
+    'For en sinus i stationær tilstand, uden noget, der belaster udgangen. Det spærrer helt for DC. I decibel er forstærkningen 20·log₁₀|H|.',
+  'relation.filter.highPass.explain.gain':
+    'Over knækket kommer næsten alt igennem; under det falder udgangen en faktor ti for hver tidendedel af frekvensen.',
+  'relation.filter.highPass.explain.phase':
+    'Udgangen er foran indgangen — 45° ved knækket og tæt på 90° langt under det.',
+  'relation.filter.highPass.explain.f':
+    'Den frekvens, hvor filteret slipper denne brøkdel af indgangen igennem.',
+  'relation.filter.highPass.step.f.1': 'Kvadrér begge sider, og gang med nævneren.',
+  'relation.filter.highPass.step.f.2': 'Saml leddene med frekvensen på den ene side.',
+  'relation.filter.highPass.step.f.3':
+    'Divider med én minus den kvadrerede forstærkning, tag kvadratroden, og gang med knækfrekvensen.',
+
+  'relation.periodic.frequency.name': 'Frekvens og periode',
+  'relation.periodic.frequency.note':
+    'For alt, der gentager sig. f tæller, hvor mange hele perioder der er på ét sekund.',
+  'relation.periodic.frequency.explain.f':
+    'Jo kortere perioden er, jo flere af dem er der på et sekund.',
+  'relation.periodic.frequency.explain.T': 'Ét sekund, delt ud på så mange svingninger.',
+  'relation.periodic.frequency.step.T.1':
+    'Gang med perioden og divider med frekvensen på begge sider.',
+
+  'relation.waveform.peakToPeak.name': 'Top-til-top',
+  'relation.waveform.peakToPeak.note':
+    'For et signal, der er symmetrisk om nul og svinger lige så langt under som over.',
+  'relation.waveform.peakToPeak.explain.Vpp':
+    'Et symmetrisk signal svinger fra minus topværdien til plus topværdien: det dobbelte af toppen.',
+  'relation.waveform.peakToPeak.explain.Vp': 'Halvdelen af udsvinget er topværdien.',
+  'relation.waveform.peakToPeak.step.Vp.1': 'Divider med to på begge sider.',
+  'relation.waveform.sine.name': 'Sinus',
+  'relation.waveform.sine.note':
+    'Symmetrisk om nul. Middelværdi betyder her den ensrettede middelværdi, middelværdien af |v| — et symmetrisk signals almindelige middelværdi er nul. 230 V fra stikkontakten er en effektivværdi: toppen er 325 V.',
+  'relation.waveform.sine.explain.Vrms':
+    'Effektivværdien er den jævnspænding, der ville varme en modstand lige så meget. For en sinus er det toppen divideret med √2, cirka 71 %.',
+  'relation.waveform.sine.explain.Vavg':
+    'Ensrettet har en sinus middelværdien 2/π af toppen, cirka 64 %.',
+  'relation.waveform.sine.explain.VpFromRms':
+    'En sinus topper √2 gange højere end sin effektivværdi.',
+  'relation.waveform.sine.explain.VpFromAverage':
+    'En sinus topper π/2 gange højere end sin ensrettede middelværdi.',
+  'relation.waveform.sine.step.VpFromRms.1': 'Gang med √2 på begge sider.',
+  'relation.waveform.sine.step.VpFromAverage.1': 'Gang med π/2 på begge sider.',
+  'relation.waveform.square.name': 'Firkantsignal',
+  'relation.waveform.square.note':
+    'Symmetrisk om nul, med lige lang tid ved +Vp og −Vp. Middelværdi betyder den ensrettede middelværdi, middelværdien af |v|.',
+  'relation.waveform.square.explain.Vrms':
+    'Et firkantsignal ligger hele tiden på sin top og skifter kun fortegn, så det varmer en modstand præcis som en jævnspænding på toppens størrelse.',
+  'relation.waveform.square.explain.Vavg':
+    'Ensrettet er et firkantsignal en vandret linje ved toppen.',
+  'relation.waveform.square.explain.VpFromRms':
+    'For et firkantsignal er effektivværdien lig med toppen.',
+  'relation.waveform.square.explain.VpFromAverage':
+    'For et firkantsignal er den ensrettede middelværdi lig med toppen.',
+  'relation.waveform.square.step.VpFromRms.1': 'Læs den samme ligning den anden vej.',
+  'relation.waveform.square.step.VpFromAverage.1': 'Læs den samme ligning den anden vej.',
+  'relation.waveform.triangular.name': 'Trekant- og savtaksignal',
+  'relation.waveform.triangular.note':
+    'Symmetrisk om nul. En trekant og en savtak kommer lige tit forbi hver spænding mellem −Vp og +Vp, bare i en anden rækkefølge, så de har begge faktorer til fælles.',
+  'relation.waveform.triangular.explain.Vrms':
+    'En lige rampe bruger lige så lang tid nær nul som nær toppen, så effektivværdien er toppen divideret med √3, cirka 58 %.',
+  'relation.waveform.triangular.explain.Vavg':
+    'Ensrettet har en rampe middelværdien halvdelen af toppen.',
+  'relation.waveform.triangular.explain.VpFromRms':
+    'En trekant eller en savtak topper √3 gange højere end sin effektivværdi.',
+  'relation.waveform.triangular.explain.VpFromAverage':
+    'En trekant eller en savtak topper ved det dobbelte af sin ensrettede middelværdi.',
+  'relation.waveform.triangular.step.VpFromRms.1': 'Gang med √3 på begge sider.',
+  'relation.waveform.triangular.step.VpFromAverage.1': 'Gang med to på begge sider.',
+
+  'relation.thevenin.divider.name': 'Thévenin: deler med seriemodstand',
+  'relation.thevenin.divider.note':
+    'Vth er tomgangsspændingen: uden belastning løber der ingen strøm i R3, så klemmerne ligger på den ubelastede deler. Rth er modstanden set ind i klemmerne med kilden kortsluttet.',
+  'relation.thevenin.divider.explain.Vth':
+    'Når intet er tilsluttet, løber der ingen strøm gennem R3, så klemmerne ser den ubelastede deler.',
+  'relation.thevenin.divider.explain.Rth':
+    'Med kilden kortsluttet står R1 og R2 parallelt, og R3 sidder i serie med dem.',
+  'relation.thevenin.millman.name': 'Thévenin: to kilder ind i en fælles modstand',
+  'relation.thevenin.millman.note':
+    'Millmans sætning. Belastningen sidder over R3, og hver kilde kan ligge under nul.',
+  'relation.thevenin.millman.explain.Rth':
+    'Med begge kilder kortsluttet står alle tre modstande parallelt mellem klemmerne.',
+  'relation.thevenin.millman.explain.Vth':
+    'Hver kilde sender sin egen kortslutningsstrøm ind i knudepunktet, og tilsammen løber de gennem de tre modstande parallelt.',
+  'relation.thevenin.load.name': 'Thévenin-ækvivalent med belastning',
+  'relation.thevenin.load.note':
+    'Ethvert lineært netværk ser fra klemmerne ud som en kilde Vth bag Rth — eller som en strøm IN parallelt med Rth, hvilket er det samme. En belastning får mest effekt, når RL = Rth.',
+  'relation.thevenin.load.explain.IN':
+    'Den strøm, netværket ville sende gennem en kortslutning over klemmerne.',
+  'relation.thevenin.load.explain.I':
+    'Belastningen sidder i serie med ækvivalentens egen modstand, så den samme strøm løber gennem begge.',
+  'relation.thevenin.load.explain.Pmax':
+    'En belastning lig med Rth får det mest, der er at få: halvdelen af spændingen over sig og halvdelen af den effekt, kilden afgiver.',
+  'relation.thevenin.load.explain.Rth':
+    'Tomgangsspændingen divideret med kortslutningsstrømmen er modstanden indeni.',
+  'relation.thevenin.load.explain.Vth': 'Norton-strømmen gennem Rth er tomgangsspændingen.',
+  'relation.thevenin.load.step.Rth.1':
+    'Gang med Thévenin-modstanden og divider med Norton-strømmen på begge sider.',
+  'relation.thevenin.load.step.Vth.1': 'Gang med Thévenin-modstanden på begge sider.',
+
+  'relation.network.starToDelta.name': 'Stjerne til trekant',
+  'relation.network.starToDelta.note':
+    'Kun ækvivalent mellem de tre knudepunkter: udefra ser a, b og c de samme modstande begge veje. Ra forbinder a med midten; Rab forbinder a med b.',
+  'relation.network.starToDelta.explain.Rab':
+    'Summen af produkterne divideret med den stjernemodstand, der står over for a og b.',
+  'relation.network.starToDelta.explain.Rbc':
+    'Summen af produkterne divideret med den stjernemodstand, der står over for b og c.',
+  'relation.network.starToDelta.explain.Rca':
+    'Summen af produkterne divideret med den stjernemodstand, der står over for c og a.',
+  'relation.network.deltaToStar.name': 'Trekant til stjerne',
+  'relation.network.deltaToStar.note':
+    'Kun ækvivalent mellem de tre knudepunkter. Hver stjernemodstand er de to trekantmodstande ved dens knudepunkt ganget sammen og divideret med alle tre.',
+  'relation.network.deltaToStar.explain.Ra':
+    'De to trekantmodstande, der mødes i a, ganget sammen og divideret med summen af alle tre.',
+  'relation.network.deltaToStar.explain.Rb':
+    'De to trekantmodstande, der mødes i b, ganget sammen og divideret med summen af alle tre.',
+  'relation.network.deltaToStar.explain.Rc':
+    'De to trekantmodstande, der mødes i c, ganget sammen og divideret med summen af alle tre.',
+
+  'relation.timer555.astable.name': '555-timer, astabil',
+  'relation.timer555.astable.note':
+    'Kondensatoren lader op gennem RA og RB og aflader gennem RB alene, mellem ⅓ og ⅔ af forsyningen, så forsyningen går ud. Tiden høj er altid den længste: et tastforhold på 50 % eller derunder kræver en diode over RB.',
+  'relation.timer555.astable.explain.tH':
+    'Kondensatoren lader op fra ⅓ til ⅔ af forsyningen gennem begge modstande, og det tager ln 2 tidskonstanter.',
+  'relation.timer555.astable.explain.tL':
+    'Den aflader fra ⅔ tilbage til ⅓ gennem RB alene: igen ln 2 tidskonstanter, bare af en kortere.',
+  'relation.timer555.astable.explain.T': 'Én periode er én opladning og én afladning.',
+  'relation.timer555.astable.explain.duty': 'Den del af hver periode, udgangen er høj.',
+  'relation.timer555.astable.explain.tHFromDuty': 'Tastforholdets andel af perioden er tiden høj.',
+  'relation.timer555.astable.explain.tLFromPeriod': 'Resten af perioden er tiden lav.',
+  'relation.timer555.astable.explain.RB': 'RB alene bestemmer tiden lav, så den kommer først.',
+  'relation.timer555.astable.explain.RA':
+    'RA er det, tiden høj skal have ud over det, RB allerede giver.',
+  'relation.timer555.astable.step.tHFromDuty.1': 'Gang med perioden på begge sider.',
+  'relation.timer555.astable.step.tLFromPeriod.1': 'Træk tiden høj fra på begge sider.',
+  'relation.timer555.astable.step.RB.1': 'Divider med ln 2 gange kapacitansen på begge sider.',
+  'relation.timer555.astable.step.RA.1': 'Divider med ln 2 gange kapacitansen på begge sider.',
+  'relation.timer555.astable.step.RA.2': 'Træk RB fra på begge sider.',
+  'relation.timer555.monostable.name': '555-timer, monostabil',
+  'relation.timer555.monostable.note':
+    'Efter en trigger lader kondensatoren op fra tom til ⅔ af forsyningen, og det tager ln 3 tidskonstanter. Databladet runder ln 3 = 1,0986 op til 1,1.',
+  'relation.timer555.monostable.explain.tw':
+    'Fra triggeren lader kondensatoren op fra tom til ⅔ af forsyningen gennem RA: ln 3 tidskonstanter.',
+  'relation.timer555.monostable.explain.RA':
+    'Den modstand, der giver denne puls med denne kondensator.',
+  'relation.timer555.monostable.explain.C':
+    'Den kondensator, der giver denne puls med denne modstand.',
+  'relation.timer555.monostable.step.RA.1': 'Divider med ln 3 gange kapacitansen på begge sider.',
+  'relation.timer555.monostable.step.C.1': 'Divider med ln 3 gange modstanden på begge sider.',
+
+  'relation.zener.shunt.name': 'Zener-shuntregulator',
+  'relation.zener.shunt.note':
+    'Værste tilfælde: Rs kommer fra den laveste indgang ved den største belastning, zenerdiodens effekt fra den højeste indgang ved den mindste. Rs er den største modstand, der stadig regulerer, så vælg den nærmeste standardværdi under den.',
+  'relation.zener.shunt.explain.Rs':
+    'Ved den laveste indgang og den største belastning skal zenerdioden stadig have sin mindste strøm; en større modstand, og den holder op med at regulere.',
+  'relation.zener.shunt.explain.IzMax':
+    'Ved den højeste indgang løber alt det, den mindste belastning ikke tager, gennem zenerdioden.',
+  'relation.zener.shunt.explain.Pz':
+    'Zenerdioden holder sin spænding ved sin største strøm og laver det hele om til varme.',
+  'relation.zener.shunt.explain.Ps':
+    'Ved den højeste indgang taber modstanden mest og afsætter derfor mest effekt.',
+  'relation.zener.shunt.explain.ILmax':
+    'Den største belastningsstrøm, denne modstand kan levere og stadig give zenerdioden sin mindste strøm.',
+  'relation.zener.shunt.step.ILmax.1': 'Gang med strømmen gennem modstanden på begge sider.',
+  'relation.zener.shunt.step.ILmax.2':
+    'Divider med modstanden på begge sider, og træk zenerdiodens mindste strøm fra.',
+
+  'warning.zenerPower.approaching':
+    'I værste fald afsætter zenerdioden {Pz}, hvilket er {percent} % af dens mærkeeffekt på {PzRated}. Praksis er at holde sig under 80 %.',
+  'warning.zenerPower.exceeded':
+    'I værste fald afsætter zenerdioden {Pz} — {percent} % af dens mærkeeffekt på {PzRated}. Ved den mindste belastning bliver den overophedet: vælg en zenerdiode, der kan tåle mere.',
+  'warning.nonPhysical.negative':
+    'Det giver {values}, og det kan intet virkeligt kredsløb have: de her værdier beskriver ikke et, der virker.',
+  'warning.nonPhysical.notFinite':
+    'Med de her værdier har et resultat ingen endelig værdi — noget divideres med nul eller nås aldrig.',
+
+  'ui.filter.bode': 'Bode-plot',
+  'ui.filter.magnitude': 'Forstærkning, dB',
+  'ui.filter.phase': 'Fase',
+  'ui.filter.magnitudeLabel': 'Forstærkning i decibel mod frekvens, på en logaritmisk frekvensakse',
+  'ui.filter.phaseLabel': 'Fase i grader mod frekvens, på en logaritmisk frekvensakse',
+  'ui.filter.cornerMark': 'fc {value}',
+  'ui.filter.gainDb': '{value} dB',
+  'ui.filter.empty': 'Indtast komponenterne for at tegne frekvensgangen.',
+  'ui.filter.lowPassNote':
+    'En dekade over knækket er forstærkningen 20 dB nede, en faktor ti. Fasen passerer −45° ved knækket på vej mod −90°.',
+  'ui.filter.highPassNote':
+    'En dekade under knækket er forstærkningen 20 dB nede, en faktor ti. Fasen passerer +45° ved knækket på vej ned mod 0°.',
+  'ui.transient.titleRc': 'Kondensatorspænding efter springet',
+  'ui.transient.titleRl': 'Spolestrøm efter springet',
+  'ui.transient.labelRc': 'Kondensatorspænding mod tid, med hver tidskonstant markeret',
+  'ui.transient.labelRl': 'Spolestrøm mod tid, med hver tidskonstant markeret',
+  'ui.transient.seriesRc': 'vC(t)',
+  'ui.transient.seriesRl': 'iL(t)',
+  'ui.transient.tauMark': '{n}τ',
+  'ui.transient.replay': 'Tegn den igen',
+  'ui.transient.empty':
+    'Indtast komponenterne, og hvor springet starter og slutter, for at tegne kurven.',
+  'ui.reactance.title': 'Reaktans mod frekvens',
+  'ui.reactance.label': 'Kapacitiv og induktiv reaktans mod frekvens, på logaritmiske akser',
+  'ui.reactance.capacitive': 'XC',
+  'ui.reactance.inductive': 'XL',
+  'ui.reactance.empty': 'Indtast en frekvens og en komponent for at tegne dens reaktans.',
+  'ui.waveform.title': 'Én periode',
+  'ui.waveform.label': 'Én periode af signalet, med top, effektivværdi og middelværdi markeret',
+  'ui.waveform.series': 'Signalet',
+  'ui.waveform.peak': 'top {value}',
+  'ui.waveform.rms': 'RMS {value}',
+  'ui.waveform.average': 'middel {value}',
+  'ui.waveform.start': '0',
+  'ui.waveform.half': 'T/2',
+  'ui.waveform.period': 'T',
+  'ui.waveform.note':
+    'Effektivværdien er den jævnspænding, der ville varme en modstand lige så meget. Den ensrettede middelværdi er det, et middelværdimålende instrument og en ensretter reagerer på — og derfor viser et billigt multimeter forkert på et firkantsignal.',
+  'ui.waveform.empty': 'Indtast én af værdierne for at tegne signalet.',
+  'ui.thevenin.title': 'Netværket og dets ækvivalent',
+  'ui.thevenin.network': 'Netværket',
+  'ui.thevenin.equivalent': 'Dets Thévenin-ækvivalent med belastningen på',
+  'ui.thevenin.dividerLabel': 'En deler af R1 og R2 over Vin, med R3 ud til klemmerne a og b',
+  'ui.thevenin.millmanLabel':
+    'Kilderne V1 og V2 bag R1 og R2, ind i en fælles R3 over klemmerne a og b',
+  'ui.thevenin.equivalentLabel': 'Vth bag Rth, med belastningen RL over klemmerne',
+  'ui.thevenin.transfer': 'Effekt i belastningen',
+  'ui.thevenin.transferLabel':
+    'Effekt afsat i belastningen mod dens modstand, størst hvor den er lig med Rth',
+  'ui.thevenin.matched': 'RL = Rth',
+  'ui.starDelta.title': 'De to former',
+  'ui.starDelta.star': 'Stjerne (Y): én modstand fra hvert knudepunkt ind til en fælles midte.',
+  'ui.starDelta.delta': 'Trekant (Δ): én modstand mellem hvert par af knudepunkter.',
+  'ui.starDelta.starLabel': 'En stjerne af Ra, Rb og Rc fra knudepunkterne a, b og c til en midte',
+  'ui.starDelta.deltaLabel': 'En trekant af Rab, Rbc og Rca mellem knudepunkterne a, b og c',
+  'ui.starDelta.mnemonic':
+    'Til trekant: summen af produkterne divideret med den modstående stjernemodstand. Til stjerne: de to trekantmodstande ved knudepunktet ganget sammen og divideret med alle tre.',
+  'ui.timer.title': 'Tidsdiagram',
+  'ui.timer.output': 'Udgang',
+  'ui.timer.capacitor': 'Kondensator',
+  'ui.timer.supply': 'Vcc',
+  'ui.timer.trigger': '⅓ Vcc',
+  'ui.timer.threshold': '⅔ Vcc',
+  'ui.timer.astableLabel':
+    'To perioder af udgangen, og kondensatoren der lader op og aflader mellem en tredjedel og to tredjedele af forsyningen',
+  'ui.timer.monostableLabel':
+    'Én puls på udgangen, og kondensatoren der lader op fra tom til to tredjedele af forsyningen',
+  'ui.timer.astableNote':
+    'Kondensatoren bliver aldrig tom: den lader op gennem RA + RB og aflader gennem RB, mellem de to komparatorniveauer.',
+  'ui.timer.monostableNote':
+    'En trigger starter pulsen. Når kondensatoren når ⅔ af forsyningen, tømmes den med det samme, og udgangen falder.',
+  'ui.timer.empty': 'Indtast modstandene og kondensatoren for at tegne tidsforløbet.',
+  'ui.pwm.rcLink': 'Samme filter i RC-filterberegneren',
+  'ui.pwm.rcLinkNote':
+    'Dens forstærkning ved PWM-frekvensen er, hvor meget af grundtonen — det meste af ripplen — der slipper igennem.',
+  'ui.sim.rmsLink': 'Top, RMS og middelværdi for denne sinus',
+  'ui.sim.rmsLinkNote':
+    'Multimeterets true RMS bør vise det samme som beregneren, bortset fra offset og støj.',
 };

@@ -175,11 +175,30 @@ derivation runs full width beneath them, because a formula wants line length.
 Below `lg`, the rail is hidden and ⌘K becomes the navigation — one list of tools rather than
 two that could disagree. Panels stack with the readout reachable without a scroll.
 
+## Charts and schematics
+
+Phase 7 added pictures under the readouts. They follow the same rules as the rest of the face.
+
+- **A curve is data, so it is drawn in a trace colour** — trace 1 for the main curve, trace 2
+  and 3 when a chart compares two or three — on the `inset` ground with `line` gridlines, like
+  the scope. A schematic is chrome: wires and symbols in `ink`, names in `dim`, and the values
+  on it in `signal`, because they are the numbers the readout derived.
+- **Charts draw at their measured pixel width.** A fixed viewBox scales its text with the
+  panel, which made 11 px labels 22 px on a desktop and 7 px on a phone. Tick labels are thinned
+  rather than shrunk when they would collide, and go through core's formatter with as few
+  figures as state the tick exactly.
+- **Marker labels sit where the curve is not**: a corner, a time constant or a matched load is
+  labelled at the foot of its line, and the levels on a waveform each take their own corner,
+  because on a square wave all three coincide.
+- **ANSI zigzag resistors**, matching the ANSI gate symbols the digital tools use.
+
 ## Motion and access
 
-- The **only** motion in the app is a 150 ms fade on the live rule when a derived value
-  changes. Everything else is instant. Under `prefers-reduced-motion` even that is dropped,
-  along with every other transition.
+- The **only** motion in the calculators is a 150 ms fade on the live rule when a derived value
+  changes, and the charging curve drawing itself from the left once, at the pace of the
+  charge — the one place where motion says something a still picture cannot. Everything else
+  is instant. Under `prefers-reduced-motion` the curve is simply there, and every transition
+  is dropped.
 - Focus is a 2 px signal ring at 2 px offset, on every interactive element, never removed.
 - Severity is never colour alone: each warning carries a mark (`›` `△` `▲`) and a sentence,
   so the three states survive a colour-vision difference and a black-and-white print.

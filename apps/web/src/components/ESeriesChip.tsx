@@ -1,5 +1,7 @@
 import {
+  dimensionsEqual,
   type ESeriesName,
+  FARAD,
   formatQuantityText,
   quantity,
   type Quantity,
@@ -12,7 +14,12 @@ import { useLocale } from '../i18n/locale.js';
  * Trap 8: returning 173.91 Ω and stopping has done half the job. Any derived value that is a
  * real component gets the nearest standard value, and a two-resistor pair when a single one
  * misses by too much.
+ *
+ * The pair search combines values the way resistors combine. Inductors combine the same way;
+ * capacitors combine the other way round — two in parallel add, two in series do not — so for
+ * a capacitance the same pair is labelled with the opposite connection.
  */
+const SWAPPED = { series: 'parallel', parallel: 'series' } as const;
 export function ESeriesChip({
   value,
   series,
@@ -25,6 +32,11 @@ export function ESeriesChip({
   if (!Number.isFinite(value.value) || value.value <= 0) return null;
 
   const suggestion = suggestStandardValue(value.value, series);
+  const combination = suggestion.combination;
+  const connection =
+    combination && dimensionsEqual(value.unit.dimension, FARAD.dimension)
+      ? SWAPPED[combination.mode]
+      : combination?.mode;
   const nearest = quantity(suggestion.single.value, value.unit);
   const exact = Math.abs(suggestion.single.errorPercent) < 1e-9;
 
@@ -39,14 +51,14 @@ export function ESeriesChip({
               errorPercent: suggestion.single.errorPercent.toFixed(2),
             })}
       </span>
-      {suggestion.combination && (
+      {combination && connection && (
         <span className="text-signal">
           {t('ui.eseries.combination', {
-            first: formatQuantityText(quantity(suggestion.combination.first, value.unit)),
-            second: formatQuantityText(quantity(suggestion.combination.second, value.unit)),
-            mode: t(`ui.eseries.${suggestion.combination.mode}`),
-            value: formatQuantityText(quantity(suggestion.combination.value, value.unit)),
-            errorPercent: suggestion.combination.errorPercent.toFixed(2),
+            first: formatQuantityText(quantity(combination.first, value.unit)),
+            second: formatQuantityText(quantity(combination.second, value.unit)),
+            mode: t(`ui.eseries.${connection}`),
+            value: formatQuantityText(quantity(combination.value, value.unit)),
+            errorPercent: combination.errorPercent.toFixed(2),
           })}
         </span>
       )}

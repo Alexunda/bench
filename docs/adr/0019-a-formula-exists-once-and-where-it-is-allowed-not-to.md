@@ -1,6 +1,7 @@
 # ADR 0019 — A formula exists once, and the three places that are allowed an exception
 
-**Status:** accepted
+**Status:** accepted; amended by ADR 0021 — the step response is a fourth pinned exception, and
+`τ = RC`, `τ = L/R` and the corner are relations now
 **Date:** 2026-09-16
 
 ## Context

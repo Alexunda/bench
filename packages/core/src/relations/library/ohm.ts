@@ -1,4 +1,6 @@
 import { divide, multiply, power } from '../../quantity/arithmetic.js';
+import { quantity } from '../../quantity/quantity.js';
+import { AMPERE } from '../../quantity/units.js';
 import type { Relation } from '../types.js';
 import { I, P, R, V } from './variables.js';
 
@@ -24,6 +26,9 @@ export const ohmsLaw: Relation = {
     // A rail and a resistor off the reel: what a circuit is actually built from. Sampling the
     // current instead would ask about a 3.7 V supply feeding 63.4 mA.
     sample: ['V', 'R'],
+    // A current may be negative in general, but a question about microamps through a megohm
+    // is not one worth asking: at least a milliamp, as before currents carried a sign.
+    domains: { I: { min: quantity(1e-3, AMPERE), max: quantity(2, AMPERE) } },
   },
   solutions: [
     {

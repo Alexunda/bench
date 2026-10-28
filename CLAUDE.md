@@ -178,7 +178,7 @@ Electro/                        # folder name kept; packages are scoped @bench/*
 ├── docs/
 │   ├── BRIEF.md                # the full spec and phase plan
 │   ├── DESIGN.md               # palette, type, layout + the reasoning for every value
-│   └── adr/                    # 0001–0020
+│   └── adr/                    # 0001–0021
 ├── packages/core/src/          # pure TS, zero runtime dependencies
 │   ├── quantity/               # dimension, units, Quantity, arithmetic, prefixes,
 │   │                           #   parse, format, format-latex
@@ -187,9 +187,12 @@ Electro/                        # folder name kept; packages are scoped @bench/*
 │   │   ├── types.ts            # Relation, Solution, Derivation, ValidationRule, SolveOutcome
 │   │   ├── latex.ts solver.ts validation.ts registry.ts
 │   │   ├── solutions.ts        # solutionKey, statementsOf, solutionSteps (ADR 0016)
-│   │   ├── library/            # ohm, divider, thermal, led, network, battery, conductor,
-│   │   │                       #   variables.ts (every VariableSpec lives here)
-│   │   └── rules/index.ts      # ALL_RULES
+│   │   ├── sweep.ts            # the same relations solved across a range — every curve (0021)
+│   │   ├── library/            # ohm, divider, thermal, led, network, battery, conductor;
+│   │   │                       #   7a: reactance, transient (τ, corner, step responses),
+│   │   │                       #   filter, period, waveform, thevenin, star-delta, timer555,
+│   │   │                       #   zener; variables.ts (every VariableSpec lives here)
+│   │   └── rules/index.ts      # ALL_RULES, incl. nonPhysicalResultRule (ADR 0021)
 │   ├── colourcode/             # band table + encode/decode        ─┐ deliberately NOT
 │   ├── decibel/                # dB, dB(amplitude), dBm             ├─ relations or units
 │   ├── conductor/awg.ts        # AWG lookup, copper/aluminium ρ    ─┘  (ADR 0012)
@@ -197,7 +200,8 @@ Electro/                        # folder name kept; packages are scoped @bench/*
 │   ├── learning/               # sheet.ts (the generated formula sheet), practice.ts
 │   │                           #   (problem generation and marking, ADR 0017)
 │   ├── sim/                    # the Phase 5 kernel: types, rng, buffer, engine, trigger,
-│   │   │                       #   measure, first-order.ts (exact integration, ADR 0015)
+│   │   │                       #   measure, first-order.ts (exact integration, ADR 0015;
+│   │   │                       #   τ and the corner moved to relations in 7a)
 │   │   ├── bus/                # ladder.ts (the O(n) solve), bus.ts (config, sweep, lumpedRun)
 │   │   └── models/             # sine, power-bus, gpio, pwm (ADR 0014)
 │   └── test-support/close.ts   # expectClose — excluded from coverage
@@ -208,11 +212,15 @@ Electro/                        # folder name kept; packages are scoped @bench/*
     │                           #   practice-log.ts (attempts + summarise), ADR 0018
     ├── routing/hash.ts         # hand-rolled; route AND tool state in one URL
     ├── tools/
-    │   ├── types.ts            # ToolManifest
+    │   ├── types.ts            # ToolManifest, ToolVariant, ToolVisualiseProps
+    │   ├── faces.ts            # activeFace, facesOf, exampleFor, switchVariant (variants)
     │   ├── registry.ts         # import.meta.glob over *.tool.ts and *.tool.tsx
-    │   ├── ToolPage.tsx        # renders ANY manifest
+    │   ├── ToolPage.tsx        # renders ANY manifest, its variants and its picture
     │   ├── presets/led.ts      # LED colours, shared by the calculator and two simulators
-    │   └── *.tool.ts(x)        # sixteen tools, one file each
+    │   └── *.tool.ts(x)        # twenty-four tools, one file each
+    ├── plot/                   # pure chart and schematic arithmetic: axes.ts (scales, ticks,
+    │                           #   ranges), format.ts (tick labels via core), waves.ts (drawn
+    │                           #   waveforms, pinned to the relations), schematic.ts, useReveal
     ├── sim/                    # everything pure behind the instruments: acquire.ts (what the
     │                           #   face shows), geometry.ts, scope-settings.ts (URL keys),
     │                           #   cursor.ts, symbols.ts, links.ts, params.ts, theme.ts,
@@ -221,7 +229,7 @@ Electro/                        # folder name kept; packages are scoped @bench/*
     │                           #   WarningBanner, ESeriesChip, Rail, CommandPalette, AppShell,
     │                           #   Math, Scope, LogicAnalyser, Multimeter, Transport,
     │                           #   CalculatorLink, LedGlyph, EdgeInspector, BusChart,
-    │                           #   BlinkProgram
+    │                           #   BlinkProgram, Plot (static charts), Schematic
     └── test-support/           # render.tsx (renderWithLocale), setup.ts (cleanup)
 ```
 
@@ -291,6 +299,17 @@ Two things that would break the one-file rule and must not be done:
   variable labels, parse errors.
 
 The dev server resolves the tool glob at startup, so restart it after adding a file.
+
+**Variants** (since 7a): when one page should switch between relation sets — low-pass and
+high-pass, astable and monostable — give the manifest `variants`, each with its own `id`,
+`label`, `relations`, `variables`, `example` and optional `presets`, and leave the manifest's
+own `relations`, `variables` and `example` empty (`registry.test.ts` checks both). The active
+variant is the URL's `variant` key.
+
+**A picture** (since 7a): `visualise` is a component handed `{ outcome, variant, params }`. It
+draws from the solve and from core's `sweep` — never from a formula of its own — with
+`components/Plot` and `components/Schematic`, and its strings go under `ui.<tool>.*` in both
+dictionaries, as a simulator's do. That makes it a `.tool.tsx`.
 
 ---
 
@@ -367,13 +386,23 @@ Accumulated the hard way. Ignoring these produces failures that look like produc
   Tailwind generates inside its own `@media print` block.
 - **`%` parses as a unit since Phase 6.** It had never been in the parser's table, so a percent
   field only accepted a bare number — which a practice answer in percent needs.
+- **The hidden preview pane delivers no `ResizeObserver` callbacks**, the same way it stops
+  `requestAnimationFrame`. A chart that only measured itself through an observer stayed at its
+  fallback width there. `Plot` measures once in a layout effect, before the first paint, and
+  observes after that.
+- **`peakToPeak` is the scope's measurement function.** The waveform relation is
+  `waveformPeakToPeak`; core's index would not build with both.
+- **A domain's lower bound is now a physical claim.** The non-physical-result rule flags any
+  derived value below a domain minimum of zero or more, so a domain that is positive only for
+  practice's sake must be widened and narrowed back in `practice.domains` (ADR 0021).
 
 ## Status
 
-**Phase 6 complete** (2026-09-16). Phase 5 complete (2026-09-15); phases 0-4 (2026-08-28 / 29).
+**Phase 7a complete** (2026-10-28) — AC and the rest of 34600. Phase 7b (digital) is next.
+Phase 6 complete (2026-09-16); Phase 5 (2026-09-15); phases 0-4 (2026-08-28 / 29).
 
-**Exists now:** sixteen tools — ten Phase 4 calculators, four simulators, and the two study
-tools this phase added.
+**Exists now:** twenty-four tools — ten Phase 4 calculators, eight Phase 7a calculators, four
+simulators and two study tools.
 
 | Tool                         | Notes                                                             |
 | ---------------------------- | ----------------------------------------------------------------- |
@@ -388,12 +417,23 @@ tools this phase added.
 | Battery runtime              | mAh or Wh, with a derating factor that is not optional            |
 | Conductor sizing             | mm² primary, AWG as a secondary reading, drop warning             |
 
-| Simulator        | What it teaches                                                                                        | Links to                   |
-| ---------------- | ------------------------------------------------------------------------------------------------------ | -------------------------- |
-| Signal generator | Peak, peak-to-peak and RMS on one sine; the phase's proof gate                                         | —                          |
-| Power bus        | Source + cable + three taps; both operating points, where the watts go, add load until brownout        | `conductor-drop`           |
-| GPIO blink       | The four-line program, commanded vs read-back logic, and real nanosecond edges zoomed in               | `led-resistor`             |
-| PWM              | Perceived vs linear LED brightness; motor speed and discontinuous conduction; RC ripple vs closed form | `led-resistor`, `ohms-law` |
+| Phase 7a tool         | Variants                                        | Picture                                                |
+| --------------------- | ----------------------------------------------- | ------------------------------------------------------ |
+| Reactance             | —                                               | XC and XL against frequency, log–log                   |
+| RC and RL transients  | RC capacitor voltage, RL inductor current       | The step response drawing itself, each τ marked        |
+| RC and RL filters     | RC/RL × low-/high-pass                          | Bode plot of magnitude (dB) and phase; gain dB readout |
+| RMS, peak and average | Sine, square, triangle, sawtooth                | One period with peak, RMS and average levels           |
+| Thévenin and Norton   | Divider + series R; two sources + shared R      | Both schematics, and the power-transfer curve          |
+| Star–delta            | — (both directions on one page)                 | Star and delta drawn on the same three nodes           |
+| 555 timer             | Astable (incl. design from f and D), monostable | Output and the capacitor between ⅓ and ⅔ Vcc           |
+| Zener regulator       | — (worst-case design, power rule)               | —                                                      |
+
+| Simulator        | What it teaches                                                                                        | Links to                             |
+| ---------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------ |
+| Signal generator | Peak, peak-to-peak and RMS on one sine; the phase's proof gate                                         | `waveform`                           |
+| Power bus        | Source + cable + three taps; both operating points, where the watts go, add load until brownout        | `conductor-drop`                     |
+| GPIO blink       | The four-line program, commanded vs read-back logic, and real nanosecond edges zoomed in               | `led-resistor`                       |
+| PWM              | Perceived vs linear LED brightness; motor speed and discontinuous conduction; RC ripple vs closed form | `led-resistor`, `ohms-law`, `filter` |
 
 Every simulator shares the same instruments: an oscilloscope with a timebase limited to what the
 record can show, a scale per channel, a trigger (source, slope, level, auto or normal) and two
@@ -408,9 +448,26 @@ that says when the frame budget has slowed time down.
 Plus a step-by-step toggle that expands any derivation into the rearrangement that produced it,
 and a course filter in the header that narrows the rail, ⌘K, the sheet and the practice mode.
 
-**2350 tests** — 1799 core, 551 web. Core coverage 99.6% / 96.7% / 100% against the 95% gate;
-`learning/` is at 100% of statements. Bundle **208.4 kB gzipped**, now _past_ Phase 8's 200 kB
+Every solve, in every tool, now also runs `nonPhysicalResultRule`: a negative resistor, a duty
+cycle a 555 cannot make or a time a curve never reaches is said out loud (ADR 0021).
+
+**3206 tests** — 2283 core, 923 web. (The registry and practice suites run per relation, so 22
+new relations multiplied them.) Core coverage 99.7% / 97.2% / 100% against the 95% gate;
+`relations/library/` is at 100%. Bundle **238.5 kB gzipped**, 38.5 kB _past_ Phase 8's 200 kB
 budget — see the follow-ups.
+
+**Phase 7a's acceptance criteria, as measured:**
+
+- **No shared type or logic changed shape.** `relations/types.ts` is untouched; every AC tool
+  fits the `Relation` model. What else core needed is listed in ADR 0021: the `DEGREE` unit, the
+  non-physical-result rule (and domains honest enough for it), `sweep`, the PWM migration and the
+  555's comparator levels.
+- **The PWM demo takes its corner and τ from the RC relations**, pinned by a test, and its RC case
+  links to the filter calculator at the PWM frequency.
+- **Every new relation generates answerable problems**: each was run alone for 200 seeds with no
+  failed draw and no wrong mark, and the 400-seed suite covers them all together.
+- **Checked in the browser** at 375 px and 1280 px, light and dark: no horizontal scroll, no raw
+  keys, formulas rendered, every variant-only link opening on its example.
 
 **Phase 6's acceptance criteria, as measured:**
 
@@ -431,9 +488,45 @@ budget — see the follow-ups.
 - **Identical output for identical inputs and seeds.** A determinism test on `advance(n)` for
   every model, and long-run tests counting on-samples in each of thousands of periods.
 - **Every simulator links to its calculator**, pre-filled, and a consistency test pins the two
-  together. The PWM RC case has no calculator until Phase 7; BRIEF records the follow-through.
+  together. (The PWM RC case gained its link in 7a.)
 
 **In progress:** nothing.
+
+### Conventions Phase 7a established
+
+Relations:
+
+- **A variable's id fixes its dimension everywhere; its symbol and label belong to the relation.**
+  The Thévenin load reuses Ohm's law's `V`, `I`, `R`, `P` written `V_L`, `I_L`, `R_L`, `P_L`, so
+  the load's voltage and power come from `ohmsLaw`; Millman's `R1`/`R2` are labelled as source
+  resistances. A tool shows the symbol of the first relation in its list that declares the id.
+- **Go through the intermediate, not around it.** The corner is `f_c = 1/(2πτ)` after `τ = RC` or
+  `τ = L/R`, so one corner line serves both circuits; Thévenin's `V_th = V_out` takes the unloaded
+  divider's tap rather than restating it.
+- **One formula, several relations, through a factory**: the step response is written once and
+  instantiated for a capacitor's voltage and an inductor's current. Two shapes with the same
+  factors are one relation (triangle and sawtooth).
+- **A relation may declare a variable none of its solutions uses**, so a practice problem can ask
+  for it through an `alongside` relation: the 555 declares `f`, the Thévenin load `V_L` and `P_L`.
+- **A domain's lower bound is a physical claim** (see the gotchas). Signed where the quantity can
+  be signed; narrowed back in `practice.domains` where problems should stay positive.
+- **Use the exact constant and say why**: ln 2 and ln 3 in the 555, not 0.693 and 1.1.
+- **Inputs that cross in practice are drawn from lists that cannot**: the zener's lowest input
+  from 9–12 V and its highest from 12–15 V, so worst case is never better than best case.
+
+The web side:
+
+- **Variants keep everything**; the manifest's own `relations`, `variables` and `example` stay
+  empty. Switching carries typed values only for the new variant's example keys. A link with only
+  `variant` opens that variant's example; Clear keeps the variant.
+- **A picture is handed the solve.** Curves come from `sweep`, levels and markers from
+  `outcome.values` or a single `solve` at a point; range arithmetic lives in `plot/axes.ts`.
+- **Charts draw at their measured width**, measured before first paint; tick labels go through
+  `tickFormatter` (core's formatter, fewest exact figures) and are thinned, not shrunk.
+- **A drawn shape is pinned to its relation**: `waves.test.ts` integrates each drawn waveform
+  and checks its RMS and rectified average against the waveform relations.
+- **The E-series chip swaps series and parallel for a capacitance**; inductors combine like
+  resistors.
 
 ### Conventions Phase 6 established
 
@@ -559,6 +652,7 @@ The simulators:
 | `localStorage` holds preferences and the practice log, and nothing else                       | 0018 |
 | A formula exists once; hot loops and the E-series search are the three pinned exceptions      | 0019 |
 | The formula sheet is printed through the browser, not generated by a PDF library              | 0020 |
+| 7a: `DEGREE`; a non-physical-result rule on every solve; `sweep`; τ and f_c are relations     | 0021 |
 
 ### How to add a relation
 
@@ -595,26 +689,46 @@ Both study tools are panel tools in the `study` category, so the one-file rule h
 `*.tool.tsx` under `apps/web/src/tools/`, with its data coming from `@bench/core`
 (`formulaSheet`, `generateProblem`, `checkAnswer`). Neither computes anything itself.
 
-**Next: Phase 7 — digital and AC expansion.** Its kickoff asks which of the listed tools do not
-fit the existing `Relation` model. Four things from Phase 6 bear on the answer:
+**Next: Phase 7b — digital (02138).** Start it in a fresh session; the kickoff is in BRIEF.
 
-- **A new relation costs more metadata now**: statements, steps, a practice spec and a note.
-  That is the price of a tool that also teaches, and the tests enforce it.
-- **02138 has no relations yet**, so its formula sheet and practice mode are empty by design.
-  The digital relations are what fill them; the tools tagged 02138 already show in its filter.
-- **`τ = RC`, `τ = L/R` and the corner frequency live once each in `sim/first-order.ts`**,
-  waiting to become relations. When they do, the PWM demo takes them from there and its RC case
-  gains the calculator link it was deliberately left without (ADR 0019, ADR 0014).
-- **dB and CIE L\* stay off the formula sheet** for now, because they are functions rather than
-  relations (ADR 0012). dB belongs on it when Phase 7 brings Bode plots; L* never does.
+### Phase 7b plan — agreed 2026-10-28
+
+These decisions are Alexander's, made before 7a; 7a has not changed any of them.
+
+- **Scope:** number bases, the gate playground, truth table / expression / K-map, the flip-flop
+  and counter simulator, the fan-out checker, and the 02138 relations. 7b's commit records its
+  half in BRIEF's Phase 7, as 7a did.
+- **What does not fit `Relation`:** the number-base converter, the gate playground and the truth
+  table / K-map — discrete values, not quantities. They become a `digital/` module of plain
+  functions with their own types (a word, a Boolean function), and an ADR states that rule 4 is
+  about physical quantities. The counter simulator fits the kernel; its timing formulas are
+  relations.
+- **Approved core changes beyond registration**, recorded in 7b's ADR: a `COUNT` unit printed as
+  an exact integer.
+- **Boolean laws stay off the 02138 sheet** this phase — a follow-up, since they are not relations.
+- **Defaults:** logic-family presets 74HC, 74HCT, 74LS and LVCMOS 3.3 V from cited TI datasheets;
+  words of 4–64 bits (BigInt) with N Z C V flags; K-maps up to four variables with don't-cares,
+  minimal SOP and POS; ANSI gate symbols; SR latch, D, T and JK flip-flops; 4-bit ripple versus
+  synchronous counters with a per-stage delay.
+- **Wrinkle already found:** the logic analyser has four trace colours, and a 4-bit counter with
+  its clock needs five channels.
+
+What 7a leaves 7b to build on:
+
+- **`variants` and `visualise`** on `ToolManifest`, `Plot` and `Schematic`. Fan-out across logic
+  families is a natural set of variants; a gate symbol is a schematic.
+- **02138 still has no relations**, so its sheet and practice mode are empty until 7b's fill them
+  — and `relationsByCourse('02138')` is asserted empty in two tests that will need updating.
+- **A digital relation still owes statements, steps, a practice spec and a note** (ADR 0016), and
+  any domain with a lower bound of zero is now read by the non-physical-result rule.
 
 ## Known follow-ups (not blocking)
 
-- **The bundle is 208.4 kB gzipped, past Phase 8's 200 kB budget.** Phase 6 added about 10 kB
-  of study pages and locale strings to a bundle that was already at 198.8. Everything loads up
-  front: the tool registry's glob is eager (ADR 0011) and KaTeX is imported at the root. Phase 8
-  has to lazy-load KaTeX and code-split tool panels — the budget is now overspent, not merely
-  spent.
+- **The bundle is 238.5 kB gzipped, 38.5 kB past Phase 8's 200 kB budget.** Phase 6 took it
+  from 198.8 to 208.4; Phase 7a's eight tools, charts and ~290 strings per language added 30 kB.
+  Everything loads up front: the tool registry's glob is eager (ADR 0011), KaTeX is imported at
+  the root, and both dictionaries ship to every visitor. Phase 8 has to lazy-load KaTeX,
+  code-split tool panels and load one dictionary — and 7b will add more before then.
 - **Components still format numbers in Phase 3–4 code** — `toFixed`/`toPrecision` in
   `unit-converter.tool.tsx`, `eseries-finder.tool.tsx`, `ESeriesChip.tsx` and the conductor
   tool's `annotate`. A rule 4 slip found in passing; none of the Phase 5 code does it.
@@ -623,6 +737,15 @@ fit the existing `Relation` model. Four things from Phase 6 bear on the answer:
   All call sites pass `expectedUnit`; a ToolPage test pins it.
 - **The motor's torque constant, inertia and friction are fixed**, because none has a unit in the
   Phase 1 system. Exposing them means adding V·s/rad, kg·m² and N·m·s/rad first.
+- **The plain-text formatter writes `45.0 °` with a space.** Every place a user reads a phase —
+  the readout, the plot, the LaTeX — joins the parts itself, so nothing shows it; a warning that
+  ever prints an angle through `formatQuantityText` would. `format.ts` was left alone in 7a
+  because only `units`, `parse` and `format-latex` were approved to change.
+- **The RL transient takes the final current directly**, not the supply over R. Deriving I∞ from
+  a supply would be Ohm's law alongside the step relation, which the tool could include; for now
+  the user types I∞ — 50 mA in the example, which is 5 V across its 100 Ω.
+- **The zener regulator has no picture.** A schematic with the two worst cases marked would earn
+  one; it was the last in line in 7a.
 - **No git remote yet.** `.github/workflows/ci.yml` has never run. Same steps as `pnpm verify`.
 - **ESLint 9 is npm-deprecated**; staying on 9 while `typescript-eslint` 8 and
   `eslint-plugin-react-hooks` 5 are aligned there. TypeScript 7 exists; repo is on 5.9.

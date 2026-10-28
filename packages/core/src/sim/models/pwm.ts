@@ -3,18 +3,16 @@ import { type Quantity, quantity, toBaseValue } from '../../quantity/quantity.js
 import { AMPERE, HENRY, HERTZ, OHM, PERCENT, RATIO, SECOND, VOLT } from '../../quantity/units.js';
 import { ledSeriesResistor } from '../../relations/library/led.js';
 import { ohmsLaw } from '../../relations/library/ohm.js';
-import { ledCurrentRule } from '../../relations/rules/index.js';
-import { requireSolved, solve } from '../../relations/solver.js';
-import type { ValidationContext, Warning } from '../../relations/types.js';
-import { makeValidationContext } from '../../relations/validation.js';
 import {
   cornerFrequency,
   rcTimeConstant,
-  relaxAverage,
   rlTimeConstant,
-  settlingTime,
-  switchedAverage,
-} from '../first-order.js';
+} from '../../relations/library/transient.js';
+import { ledCurrentRule } from '../../relations/rules/index.js';
+import { requireSolved, solve } from '../../relations/solver.js';
+import type { Relation, ValidationContext, Warning } from '../../relations/types.js';
+import { makeValidationContext } from '../../relations/validation.js';
+import { relaxAverage, settlingTime, switchedAverage } from '../first-order.js';
 import type { ChannelSpec, SimModel } from '../types.js';
 
 /**
@@ -136,6 +134,17 @@ function check(condition: boolean, message: string): void {
   if (!condition) throw new RangeError(`pwm ${message}`);
 }
 
+/**
+ * A time constant from the calculators' own relation, in seconds. Once per configuration
+ * change, never per step: the step works from the number this returns (ADR 0014).
+ */
+function timeConstant(
+  relation: Relation,
+  given: readonly { readonly id: string; readonly value: Quantity }[],
+): number {
+  return toBaseValue(requireSolved(solve({ relations: [relation], given }), 'tau'));
+}
+
 /** The duty the timer produces: validated, then rounded to the nearest count. */
 function dutyOf(duty: Quantity): number {
   const value = toBaseValue(duty);
@@ -189,7 +198,10 @@ function resolve(frequency: number, next: Omit<PwmOptions, 'frequency'>): Operat
       return {
         ...operating,
         resistance,
-        electricalTau: rlTimeConstant(inductance, resistance),
+        electricalTau: timeConstant(rlTimeConstant, [
+          { id: 'Lind', value: load.inductance },
+          { id: 'R', value: load.resistance },
+        ]),
         loadTorque: (torque * k * supply) / resistance,
         noLoadSpeed: (supply * k) / (k * k + resistance * MOTOR_FRICTION),
       };
@@ -198,7 +210,13 @@ function resolve(frequency: number, next: Omit<PwmOptions, 'frequency'>): Operat
       const r = toBaseValue(load.resistance);
       const c = toBaseValue(load.capacitance);
       check(r > 0 && c > 0, 'filter resistance and capacitance must be positive');
-      return { ...operating, filterTau: rcTimeConstant(r, c) };
+      return {
+        ...operating,
+        filterTau: timeConstant(rcTimeConstant, [
+          { id: 'R', value: load.resistance },
+          { id: 'C', value: load.capacitance },
+        ]),
+      };
     }
   }
 }
@@ -386,10 +404,7 @@ export function createPwmModel(options: PwmOptions): PwmModel {
 
 export interface RcFilterAnalysis {
   readonly timeConstant: Quantity;
-  /**
-   * 1/(2πRC). Written out here only because RC relations are Phase 7; when they exist this
-   * should come from them, or the formula is in two places.
-   */
+  /** 1/(2πRC), from the filter calculator's own relations — not written out here. */
   readonly corner: Quantity;
   /** How many times the PWM frequency sits above the corner. */
   readonly separation: Quantity;
@@ -420,7 +435,15 @@ export function analyseRcFilter(options: {
   const f = toBaseValue(options.frequency);
   const duty = dutyOf(options.duty);
   const supply = toBaseValue(options.supply);
-  const tau = rcTimeConstant(toBaseValue(options.resistance), toBaseValue(options.capacitance));
+  // τ and the corner come from the same relations the filter calculator solves.
+  const filter = solve({
+    relations: [rcTimeConstant, cornerFrequency],
+    given: [
+      { id: 'R', value: options.resistance },
+      { id: 'C', value: options.capacitance },
+    ],
+  });
+  const tau = toBaseValue(requireSolved(filter, 'tau'));
   check(f > 0 && tau > 0 && supply > 0, 'filter analysis needs positive values');
 
   const period = 1 / f;
@@ -429,7 +452,7 @@ export function analyseRcFilter(options: {
   const cycleFraction = -Math.expm1(-period / tau);
   const maximum = (supply * riseFraction) / cycleFraction;
   const minimum = maximum * Math.exp((-(1 - duty) * period) / tau);
-  const corner = cornerFrequency(tau);
+  const corner = toBaseValue(requireSolved(filter, 'fc'));
 
   return {
     timeConstant: quantity(tau, SECOND),
@@ -530,9 +553,15 @@ export function analyseMotorPwm(options: {
   return {
     averageVoltage: quantity(switchedAverage(toBaseValue(options.supply), duty), VOLT),
     stallCurrent: stall,
-    electricalTimeConstant: quantity(
-      rlTimeConstant(toBaseValue(options.inductance), toBaseValue(options.resistance)),
-      SECOND,
+    electricalTimeConstant: requireSolved(
+      solve({
+        relations: [rlTimeConstant],
+        given: [
+          { id: 'Lind', value: options.inductance },
+          { id: 'R', value: options.resistance },
+        ],
+      }),
+      'tau',
     ),
     period: quantity(1 / toBaseValue(options.frequency), SECOND),
     expectedSpeed: quantity(Math.max(0, duty - load) * 100, PERCENT),

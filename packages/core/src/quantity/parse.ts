@@ -5,6 +5,7 @@ import {
   AMPERE,
   AMPERE_HOUR,
   COULOMB,
+  DEGREE,
   DEGREE_CELSIUS,
   FARAD,
   HENRY,
@@ -103,6 +104,8 @@ const UNITS_BY_SYMBOL: ReadonlyMap<string, Unit> = new Map([
   // A percentage is a number somebody types: a drop budget, a duty cycle, an answer in the
   // practice mode. It is unambiguous — no prefix, no collision with another symbol.
   ['%', PERCENT],
+  // A phase angle. `°C` is matched whole before this is tried, so the two never collide.
+  ['°', DEGREE],
 ]);
 
 /*
@@ -120,6 +123,7 @@ const UNIT_ALIASES: ReadonlyMap<string, Unit> = new Map([
   ['degc', DEGREE_CELSIUS],
   ['°c', DEGREE_CELSIUS],
   ['celsius', DEGREE_CELSIUS],
+  ['deg', DEGREE],
 ]);
 
 function lookupUnit(text: string): Unit | undefined {

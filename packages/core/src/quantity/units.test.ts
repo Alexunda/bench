@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { expectClose } from '../test-support/close.js';
 import {
   divideDimensions,
   formatDimension,
@@ -11,6 +12,7 @@ import {
   ALL_UNITS,
   AMPERE,
   canonicalUnitFor,
+  DEGREE,
   DEGREE_CELSIUS,
   describeDimension,
   isOffsetUnit,
@@ -66,6 +68,24 @@ describe('unit registry', () => {
   it('marks °C as the only offset unit', () => {
     expect(isOffsetUnit(DEGREE_CELSIUS)).toBe(true);
     expect(ALL_UNITS.filter(isOffsetUnit)).toEqual([DEGREE_CELSIUS]);
+  });
+});
+
+describe('angles', () => {
+  /*
+   * A degree is π/180 of a radian, and a radian is a plain ratio — so the arctangent a filter
+   * relation computes in radians converts into degrees through the ordinary unit machinery.
+   */
+  it('is a dimensionless scale whose base is the radian', () => {
+    expect(isDimensionless(DEGREE.dimension)).toBe(true);
+    expect(toBaseValue(quantity(180, DEGREE))).toBe(Math.PI);
+    expectClose(fromBaseValue(Math.PI / 4, DEGREE).value, 45, 1e-12);
+  });
+
+  it('is never what arithmetic produces, so a ratio never turns into an angle by accident', () => {
+    expect(canonicalUnitFor(DEGREE.dimension)).toBe(RATIO);
+    expect(isOffsetUnit(DEGREE)).toBe(false);
+    expect(DEGREE.allowsSiPrefix).toBe(false);
   });
 });
 

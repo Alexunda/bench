@@ -2,6 +2,7 @@ import { ALL_RELATIONS } from '@bench/core';
 import { describe, expect, it } from 'vitest';
 
 import { LOCALES } from '../i18n/types.js';
+import { facesOf } from './faces.js';
 import { ALL_TOOLS, populatedCategories, toolById } from './registry.js';
 
 /**
@@ -33,34 +34,44 @@ describe('tool registry', () => {
     }
   });
 
+  // Every check on what a tool shows runs on every face it can show: a variant is a tool's
+  // worth of relations, rows and example, and a broken one would otherwise slip through.
   it.each(ALL_TOOLS)('$id declares a spec for every variable it displays', (tool) => {
-    const declared = new Set<string>();
-    for (const relation of tool.relations) {
-      for (const variable of relation.variables) declared.add(variable.id);
-    }
-    for (const parameter of tool.parameters ?? []) declared.add(parameter.id);
+    for (const face of facesOf(tool)) {
+      const declared = new Set<string>();
+      for (const relation of face.relations) {
+        for (const variable of relation.variables) declared.add(variable.id);
+      }
+      for (const parameter of face.parameters ?? []) declared.add(parameter.id);
 
-    for (const id of tool.variables) {
-      expect(declared, `${tool.id} shows "${id}" but nothing declares it`).toContain(id);
+      for (const id of face.variables) {
+        expect(declared, `${tool.id} shows "${id}" but nothing declares it`).toContain(id);
+      }
     }
   });
 
   it.each(ALL_TOOLS)('$id only uses relations that are in the core registry', (tool) => {
     const known = new Set(ALL_RELATIONS.map((relation) => relation.id));
-    for (const relation of tool.relations) {
-      expect(known, `${relation.id} is not registered in core`).toContain(relation.id);
+    for (const face of facesOf(tool)) {
+      for (const relation of face.relations) {
+        expect(known, `${relation.id} is not registered in core`).toContain(relation.id);
+      }
     }
   });
 
   it.each(ALL_TOOLS)('$id has a worked example, so the form is never empty on arrival', (tool) => {
-    expect(Object.keys(tool.example).length).toBeGreaterThan(0);
+    for (const face of facesOf(tool)) {
+      expect(Object.keys(face.example).length).toBeGreaterThan(0);
+    }
   });
 
   it.each(ALL_TOOLS.filter((tool) => !tool.panel))(
     '$id only seeds variables it actually displays',
     (tool) => {
-      for (const key of Object.keys(tool.example)) {
-        expect(tool.variables, `example sets "${key}", which is not displayed`).toContain(key);
+      for (const face of facesOf(tool)) {
+        for (const key of Object.keys(face.example)) {
+          expect(face.variables, `example sets "${key}", which is not displayed`).toContain(key);
+        }
       }
     },
   );
@@ -69,9 +80,29 @@ describe('tool registry', () => {
     // A panel tool draws its own face and has no unknown to find, so it declares no
     // relations. A solver tool must declare at least one, or its readout is always empty.
     if (tool.panel) return;
-    expect(tool.relations.length, `${tool.id} has no relations and no panel`).toBeGreaterThan(0);
-    expect(tool.variables.length).toBeGreaterThan(0);
+    for (const face of facesOf(tool)) {
+      expect(face.relations.length, `${tool.id} has no relations and no panel`).toBeGreaterThan(0);
+      expect(face.variables.length).toBeGreaterThan(0);
+    }
   });
+
+  it.each(ALL_TOOLS.filter((tool) => tool.variants))(
+    '$id keeps everything in its variants, so nothing is said twice',
+    (tool) => {
+      expect(tool.panel).toBeUndefined();
+      expect(tool.relations).toEqual([]);
+      expect(tool.variables).toEqual([]);
+      expect(tool.example).toEqual({});
+
+      const ids = (tool.variants ?? []).map((variant) => variant.id);
+      expect(ids.length).toBeGreaterThan(1);
+      expect(new Set(ids).size).toBe(ids.length);
+      for (const id of ids) expect(id).toMatch(/^[a-z0-9-]+$/);
+      for (const variant of tool.variants ?? []) {
+        for (const locale of LOCALES) expect(variant.label[locale]?.trim()).toBeTruthy();
+      }
+    },
+  );
 
   it('finds a tool by id and reports a miss', () => {
     expect(toolById('ohms-law')?.id).toBe('ohms-law');

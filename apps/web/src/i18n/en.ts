@@ -394,8 +394,6 @@ export const en: Dictionary = {
     'Ripple is roughly proportional to the corner frequency over the PWM frequency. Move the corner a decade lower and it falls tenfold; the price is a filter that takes ten times as long to settle.',
   'ui.pwm.resistance': 'Resistance',
   'ui.pwm.capacitance': 'Capacitance',
-  'ui.pwm.rcNoCalculator':
-    'There is no RC calculator to compare with yet — RC circuits and filters come with the AC tools.',
   'ui.pwm.stall': 'at stall',
   'ui.pwm.windingTau': 'winding τ',
   'ui.pwm.period': 'PWM period',
@@ -565,4 +563,425 @@ export const en: Dictionary = {
   'relation.conductor.step.L.1':
     "A conductor's resistance. Multiply both sides by the cross-section.",
   'relation.conductor.step.L.2': 'Divide both sides by the resistivity.',
+
+  // --- Phase 7a: AC and the rest of 34600 ---------------------------------------------
+  'ui.variant': 'Variant',
+
+  'variable.f': 'Frequency',
+  'variable.T': 'Period',
+  'variable.C': 'Capacitance',
+  'variable.Lind': 'Inductance',
+  'variable.XC': 'Capacitive reactance',
+  'variable.XL': 'Inductive reactance',
+  'variable.tau': 'Time constant',
+  'variable.fc': 'Corner frequency',
+  'variable.t': 'Time after the step',
+  'variable.V0': 'Starting voltage',
+  'variable.Vinf': 'Final voltage',
+  'variable.Vt': 'Capacitor voltage at t',
+  'variable.I0': 'Starting current',
+  'variable.Iinf': 'Final current',
+  'variable.It': 'Inductor current at t',
+  'variable.gain': 'Gain',
+  'variable.phase': 'Phase',
+  'variable.Vp': 'Peak',
+  'variable.Vpp': 'Peak-to-peak',
+  'variable.Vrms': 'RMS',
+  'variable.Vavg': 'Rectified average',
+  'variable.R3': 'Resistor to the terminals',
+  'variable.Vth': 'Thévenin voltage',
+  'variable.Rth': 'Thévenin resistance',
+  'variable.IN': 'Norton current',
+  'variable.Pmax': 'Most power a load can take',
+  'variable.V1': 'Source 1',
+  'variable.V2': 'Source 2',
+  'variable.R1.source': 'Resistance of source 1',
+  'variable.R2.source': 'Resistance of source 2',
+  'variable.R3.shared': 'Shared resistor',
+  'variable.R.load': 'Load resistance',
+  'variable.I.load': 'Load current',
+  'variable.V.load': 'Load voltage',
+  'variable.P.load': 'Power in the load',
+  'variable.Ra': 'Star resistor at a',
+  'variable.Rb': 'Star resistor at b',
+  'variable.Rc': 'Star resistor at c',
+  'variable.Rab': 'Delta resistor a–b',
+  'variable.Rbc': 'Delta resistor b–c',
+  'variable.Rca': 'Delta resistor c–a',
+  'variable.RA': 'Timing resistor RA',
+  'variable.RB': 'Timing resistor RB',
+  'variable.tH': 'Time high',
+  'variable.tL': 'Time low',
+  'variable.tw': 'Pulse width',
+  'variable.duty': 'Duty cycle',
+  'variable.VinMin': 'Lowest input voltage',
+  'variable.VinMax': 'Highest input voltage',
+  'variable.Vz': 'Zener voltage',
+  'variable.IzMin': 'Minimum zener current',
+  'variable.IzMax': 'Zener current, worst case',
+  'variable.ILmax': 'Heaviest load current',
+  'variable.ILmin': 'Lightest load current',
+  'variable.Pz': 'Zener dissipation, worst case',
+  'variable.PzRated': 'Zener power rating',
+
+  'relation.reactance.capacitive.name': 'Capacitive reactance',
+  'relation.reactance.capacitive.note':
+    'For a sine at frequency f, once it has settled. Reactance is a magnitude in ohms; a capacitor’s current leads its voltage by 90°, which is why it does not simply add to a resistance.',
+  'relation.reactance.capacitive.explain.XC':
+    'A capacitor passes more current the faster its voltage changes, so its reactance falls as the frequency rises.',
+  'relation.reactance.capacitive.explain.C':
+    'The capacitance that has this reactance at this frequency.',
+  'relation.reactance.capacitive.explain.f':
+    'The frequency at which this capacitor has this reactance.',
+  'relation.reactance.capacitive.step.C.1':
+    'Multiply both sides by the capacitance and divide by the reactance.',
+  'relation.reactance.capacitive.step.f.1':
+    'Multiply both sides by the frequency and divide by the reactance.',
+  'relation.reactance.inductive.name': 'Inductive reactance',
+  'relation.reactance.inductive.note':
+    'For a sine at frequency f, once it has settled. An inductor’s current lags its voltage by 90°.',
+  'relation.reactance.inductive.explain.XL':
+    'An inductor opposes a change in current, and the faster the change the harder it opposes, so its reactance rises with frequency.',
+  'relation.reactance.inductive.explain.Lind':
+    'The inductance that has this reactance at this frequency.',
+  'relation.reactance.inductive.explain.f':
+    'The frequency at which this inductor has this reactance.',
+  'relation.reactance.inductive.step.Lind.1': 'Divide both sides by 2π times the frequency.',
+  'relation.reactance.inductive.step.f.1': 'Divide both sides by 2π times the inductance.',
+
+  'relation.firstOrder.rc.name': 'RC time constant',
+  'relation.firstOrder.rc.note':
+    'R is the resistance the capacitor sees: with every source shorted, the Thévenin resistance across its terminals.',
+  'relation.firstOrder.rc.explain.tau':
+    'A larger resistor lets less current in and a larger capacitor needs more of it, so both slow the charge down.',
+  'relation.firstOrder.rc.explain.R':
+    'The resistance that gives this time constant with this capacitor.',
+  'relation.firstOrder.rc.explain.C':
+    'The capacitance that gives this time constant with this resistor.',
+  'relation.firstOrder.rc.step.R.1': 'Divide both sides by the capacitance.',
+  'relation.firstOrder.rc.step.C.1': 'Divide both sides by the resistance.',
+  'relation.firstOrder.rl.name': 'RL time constant',
+  'relation.firstOrder.rl.note':
+    'R is everything the inductor’s current flows through, its own winding resistance included.',
+  'relation.firstOrder.rl.explain.tau':
+    'A larger inductance holds the current back for longer; a larger resistance lets it settle sooner.',
+  'relation.firstOrder.rl.explain.Lind':
+    'The inductance that gives this time constant with this resistance.',
+  'relation.firstOrder.rl.explain.R':
+    'The resistance that gives this time constant with this inductor.',
+  'relation.firstOrder.rl.step.Lind.1': 'Multiply both sides by the resistance.',
+  'relation.firstOrder.rl.step.R.1':
+    'Multiply both sides by the resistance and divide by the time constant.',
+  'relation.firstOrder.corner.name': 'Corner frequency',
+  'relation.firstOrder.corner.note':
+    'For a first-order filter, with τ = RC or τ = L/R. At the corner the output is 1/√2 of the input — 3 dB down — and 45° out of phase.',
+  'relation.firstOrder.corner.explain.fc':
+    'The quicker the circuit responds, the higher the frequency it can follow before the filter starts to bite.',
+  'relation.firstOrder.corner.explain.tau':
+    'The time constant a filter needs for its corner to sit here.',
+  'relation.firstOrder.corner.step.tau.1':
+    'Multiply both sides by the time constant and divide by the corner frequency.',
+
+  'relation.firstOrder.capacitorStep.name': 'RC step response',
+  'relation.firstOrder.capacitorStep.note':
+    'After a step at t = 0, with nothing else changing. Charging starts at V0 = 0; discharging ends at V∞ = 0. After 5τ the voltage is within 1% of the end, which is why 5τ is called settled.',
+  'relation.firstOrder.capacitorStep.explain.at':
+    'In every time constant the capacitor covers 63% of what is left, so it approaches the final voltage and never quite reaches it.',
+  'relation.firstOrder.capacitorStep.explain.t':
+    'How many time constants it takes to get this far, times the length of one.',
+  'relation.firstOrder.capacitorStep.explain.tau':
+    'Reaching this voltage at this time fixes how long one time constant is.',
+  'relation.firstOrder.capacitorStep.step.t.1':
+    'Subtract the final voltage from both sides and divide by the whole step.',
+  'relation.firstOrder.capacitorStep.step.t.2': 'Take the natural logarithm of both sides.',
+  'relation.firstOrder.capacitorStep.step.t.3':
+    'Multiply both sides by minus the time constant; turning the fraction upside down absorbs the minus sign.',
+  'relation.firstOrder.capacitorStep.step.tau.1':
+    'Subtract the final voltage from both sides and divide by the whole step.',
+  'relation.firstOrder.capacitorStep.step.tau.2': 'Take the natural logarithm of both sides.',
+  'relation.firstOrder.capacitorStep.step.tau.3':
+    'Turn the fraction upside down to absorb the minus sign, then solve for the time constant.',
+  'relation.firstOrder.inductorStep.name': 'RL step response',
+  'relation.firstOrder.inductorStep.note':
+    'After a step at t = 0. The current moves from I0 toward I∞ — the supply over the resistance — and is within 1% of it after 5τ.',
+  'relation.firstOrder.inductorStep.explain.at':
+    'In every time constant the current covers 63% of what is left, so it approaches its final value and never quite reaches it.',
+  'relation.firstOrder.inductorStep.explain.t':
+    'How many time constants it takes to get this far, times the length of one.',
+  'relation.firstOrder.inductorStep.explain.tau':
+    'Reaching this current at this time fixes how long one time constant is.',
+  'relation.firstOrder.inductorStep.step.t.1':
+    'Subtract the final current from both sides and divide by the whole step.',
+  'relation.firstOrder.inductorStep.step.t.2': 'Take the natural logarithm of both sides.',
+  'relation.firstOrder.inductorStep.step.t.3':
+    'Multiply both sides by minus the time constant; turning the fraction upside down absorbs the minus sign.',
+  'relation.firstOrder.inductorStep.step.tau.1':
+    'Subtract the final current from both sides and divide by the whole step.',
+  'relation.firstOrder.inductorStep.step.tau.2': 'Take the natural logarithm of both sides.',
+  'relation.firstOrder.inductorStep.step.tau.3':
+    'Turn the fraction upside down to absorb the minus sign, then solve for the time constant.',
+
+  'relation.filter.lowPass.name': 'First-order low-pass filter',
+  'relation.filter.lowPass.note':
+    'For a sine in steady state, with nothing loading the output. |H| is output amplitude over input amplitude; in decibels it is 20·log₁₀|H|, which is what the Bode plot shows.',
+  'relation.filter.lowPass.explain.gain':
+    'Below the corner almost everything gets through; above it the output falls tenfold for every tenfold rise in frequency.',
+  'relation.filter.lowPass.explain.phase':
+    'The output lags the input — by 45° at the corner, approaching 90° far above it.',
+  'relation.filter.lowPass.explain.f':
+    'The frequency at which the filter passes this fraction of the input.',
+  'relation.filter.lowPass.step.f.1': 'Square both sides and turn them upside down.',
+  'relation.filter.lowPass.step.f.2':
+    'Subtract one from both sides, take the square root and multiply by the corner frequency.',
+  'relation.filter.highPass.name': 'First-order high-pass filter',
+  'relation.filter.highPass.note':
+    'For a sine in steady state, with nothing loading the output. It blocks DC entirely. In decibels the gain is 20·log₁₀|H|.',
+  'relation.filter.highPass.explain.gain':
+    'Above the corner almost everything gets through; below it the output falls tenfold for every tenfold drop in frequency.',
+  'relation.filter.highPass.explain.phase':
+    'The output leads the input — by 45° at the corner, approaching 90° far below it.',
+  'relation.filter.highPass.explain.f':
+    'The frequency at which the filter passes this fraction of the input.',
+  'relation.filter.highPass.step.f.1': 'Square both sides and multiply by the denominator.',
+  'relation.filter.highPass.step.f.2': 'Gather the terms in the frequency on one side.',
+  'relation.filter.highPass.step.f.3':
+    'Divide by one minus the squared gain, take the square root and multiply by the corner frequency.',
+
+  'relation.periodic.frequency.name': 'Frequency and period',
+  'relation.periodic.frequency.note':
+    'For anything that repeats. f counts how many whole periods fit in one second.',
+  'relation.periodic.frequency.explain.f':
+    'The shorter the period, the more of them fit in a second.',
+  'relation.periodic.frequency.explain.T': 'One second, shared out among this many cycles.',
+  'relation.periodic.frequency.step.T.1':
+    'Multiply both sides by the period and divide by the frequency.',
+
+  'relation.waveform.peakToPeak.name': 'Peak-to-peak',
+  'relation.waveform.peakToPeak.note':
+    'For a wave symmetric about zero, which swings as far below it as above.',
+  'relation.waveform.peakToPeak.explain.Vpp':
+    'A symmetric wave swings from minus its peak to plus its peak: twice the peak.',
+  'relation.waveform.peakToPeak.explain.Vp': 'Half the swing is the peak.',
+  'relation.waveform.peakToPeak.step.Vp.1': 'Divide both sides by two.',
+  'relation.waveform.sine.name': 'Sine wave',
+  'relation.waveform.sine.note':
+    'Symmetric about zero. Average means the rectified average, the mean of |v| — a symmetric wave’s plain average is zero. 230 V mains is an RMS figure: its peak is 325 V.',
+  'relation.waveform.sine.explain.Vrms':
+    'The RMS is the DC voltage that would heat a resistor just as much. For a sine it is the peak over √2, about 71%.',
+  'relation.waveform.sine.explain.Vavg': 'Rectified, a sine averages 2/π of its peak, about 64%.',
+  'relation.waveform.sine.explain.VpFromRms': 'A sine peaks √2 times higher than its RMS.',
+  'relation.waveform.sine.explain.VpFromAverage':
+    'A sine peaks π/2 times higher than its rectified average.',
+  'relation.waveform.sine.step.VpFromRms.1': 'Multiply both sides by √2.',
+  'relation.waveform.sine.step.VpFromAverage.1': 'Multiply both sides by π/2.',
+  'relation.waveform.square.name': 'Square wave',
+  'relation.waveform.square.note':
+    'Symmetric about zero, with as long at +Vp as at −Vp. Average means the rectified average, the mean of |v|.',
+  'relation.waveform.square.explain.Vrms':
+    'A square wave sits at its peak all the time and only changes sign, so it heats a resistor exactly as a DC voltage of its peak does.',
+  'relation.waveform.square.explain.Vavg': 'Rectified, a square wave is a flat line at its peak.',
+  'relation.waveform.square.explain.VpFromRms': 'For a square wave the RMS is the peak.',
+  'relation.waveform.square.explain.VpFromAverage':
+    'For a square wave the rectified average is the peak.',
+  'relation.waveform.square.step.VpFromRms.1': 'Read the same equation the other way round.',
+  'relation.waveform.square.step.VpFromAverage.1': 'Read the same equation the other way round.',
+  'relation.waveform.triangular.name': 'Triangle and sawtooth waves',
+  'relation.waveform.triangular.note':
+    'Symmetric about zero. A triangle and a sawtooth visit every voltage between −Vp and +Vp equally often, only in a different order, so they share both factors.',
+  'relation.waveform.triangular.explain.Vrms':
+    'A straight ramp spends as long near zero as near the peak, so its RMS is the peak over √3, about 58%.',
+  'relation.waveform.triangular.explain.Vavg': 'Rectified, a ramp averages half its peak.',
+  'relation.waveform.triangular.explain.VpFromRms':
+    'A triangle or a sawtooth peaks √3 times higher than its RMS.',
+  'relation.waveform.triangular.explain.VpFromAverage':
+    'A triangle or a sawtooth peaks at twice its rectified average.',
+  'relation.waveform.triangular.step.VpFromRms.1': 'Multiply both sides by √3.',
+  'relation.waveform.triangular.step.VpFromAverage.1': 'Multiply both sides by two.',
+
+  'relation.thevenin.divider.name': 'Thévenin: divider with a series resistor',
+  'relation.thevenin.divider.note':
+    'Vth is the open-circuit voltage: with no load no current flows in R3, so the terminals sit at the unloaded tap. Rth is the resistance seen back into the terminals with the source shorted.',
+  'relation.thevenin.divider.explain.Vth':
+    'With nothing connected, no current flows through R3, so the terminals see the unloaded tap.',
+  'relation.thevenin.divider.explain.Rth':
+    'With the source shorted, R1 and R2 are in parallel, and R3 is in series with the pair.',
+  'relation.thevenin.millman.name': 'Thévenin: two sources into a shared resistor',
+  'relation.thevenin.millman.note':
+    'Millman’s theorem. The load connects across R3, and either source may sit below ground.',
+  'relation.thevenin.millman.explain.Rth':
+    'With both sources shorted, all three resistors are in parallel between the terminals.',
+  'relation.thevenin.millman.explain.Vth':
+    'Each source drives its own short-circuit current into the node, and together they flow through the three resistors in parallel.',
+  'relation.thevenin.load.name': 'Thévenin equivalent with a load',
+  'relation.thevenin.load.note':
+    'Any linear network looks like a source Vth behind Rth from its terminals — or like a current IN in parallel with Rth, which is the same thing. A load takes the most power when RL = Rth.',
+  'relation.thevenin.load.explain.IN':
+    'The current the network would push through a short across its terminals.',
+  'relation.thevenin.load.explain.I':
+    'The load is in series with the equivalent’s own resistance, so one current flows through both.',
+  'relation.thevenin.load.explain.Pmax':
+    'A load equal to Rth takes the most there is to take: half the voltage across it, and half the power the source gives up.',
+  'relation.thevenin.load.explain.Rth':
+    'The open-circuit voltage over the short-circuit current is the resistance inside.',
+  'relation.thevenin.load.explain.Vth':
+    'The Norton current through Rth is the open-circuit voltage.',
+  'relation.thevenin.load.step.Rth.1':
+    'Multiply both sides by the Thévenin resistance and divide by the Norton current.',
+  'relation.thevenin.load.step.Vth.1': 'Multiply both sides by the Thévenin resistance.',
+
+  'relation.network.starToDelta.name': 'Star to delta',
+  'relation.network.starToDelta.note':
+    'Equivalent between the three nodes only: from outside, a, b and c see the same resistances either way. Ra joins a to the centre; Rab joins a to b.',
+  'relation.network.starToDelta.explain.Rab':
+    'The sum of the products, over the star resistor opposite a and b.',
+  'relation.network.starToDelta.explain.Rbc':
+    'The sum of the products, over the star resistor opposite b and c.',
+  'relation.network.starToDelta.explain.Rca':
+    'The sum of the products, over the star resistor opposite c and a.',
+  'relation.network.deltaToStar.name': 'Delta to star',
+  'relation.network.deltaToStar.note':
+    'Equivalent between the three nodes only. Each star resistor is the two delta resistors beside its node, multiplied, over all three.',
+  'relation.network.deltaToStar.explain.Ra':
+    'The two delta resistors that meet at a, multiplied, over the sum of all three.',
+  'relation.network.deltaToStar.explain.Rb':
+    'The two delta resistors that meet at b, multiplied, over the sum of all three.',
+  'relation.network.deltaToStar.explain.Rc':
+    'The two delta resistors that meet at c, multiplied, over the sum of all three.',
+
+  'relation.timer555.astable.name': '555 timer, astable',
+  'relation.timer555.astable.note':
+    'The capacitor charges through RA and RB and discharges through RB alone, between ⅓ and ⅔ of the supply, so the supply cancels out. The time high is always the longer: a duty cycle at or below 50% needs a diode across RB.',
+  'relation.timer555.astable.explain.tH':
+    'The capacitor charges from ⅓ to ⅔ of the supply through both resistors, which takes ln 2 time constants.',
+  'relation.timer555.astable.explain.tL':
+    'It discharges from ⅔ back to ⅓ through RB alone: ln 2 time constants again, of a shorter one.',
+  'relation.timer555.astable.explain.T': 'One period is one charge and one discharge.',
+  'relation.timer555.astable.explain.duty': 'The share of each period the output spends high.',
+  'relation.timer555.astable.explain.tHFromDuty':
+    'The duty cycle’s share of the period is the time high.',
+  'relation.timer555.astable.explain.tLFromPeriod': 'What is left of the period is the time low.',
+  'relation.timer555.astable.explain.RB': 'RB alone sets the time low, so it comes first.',
+  'relation.timer555.astable.explain.RA':
+    'RA is whatever the time high needs beyond what RB already gives.',
+  'relation.timer555.astable.step.tHFromDuty.1': 'Multiply both sides by the period.',
+  'relation.timer555.astable.step.tLFromPeriod.1': 'Subtract the time high from both sides.',
+  'relation.timer555.astable.step.RB.1': 'Divide both sides by ln 2 times the capacitance.',
+  'relation.timer555.astable.step.RA.1': 'Divide both sides by ln 2 times the capacitance.',
+  'relation.timer555.astable.step.RA.2': 'Subtract RB from both sides.',
+  'relation.timer555.monostable.name': '555 timer, monostable',
+  'relation.timer555.monostable.note':
+    'After a trigger the capacitor charges from empty to ⅔ of the supply, which takes ln 3 time constants. The datasheet rounds ln 3 = 1.0986 to 1.1.',
+  'relation.timer555.monostable.explain.tw':
+    'From the trigger, the capacitor charges from empty to ⅔ of the supply through RA: ln 3 time constants.',
+  'relation.timer555.monostable.explain.RA':
+    'The resistor that gives this pulse with this capacitor.',
+  'relation.timer555.monostable.explain.C':
+    'The capacitor that gives this pulse with this resistor.',
+  'relation.timer555.monostable.step.RA.1': 'Divide both sides by ln 3 times the capacitance.',
+  'relation.timer555.monostable.step.C.1': 'Divide both sides by ln 3 times the resistance.',
+
+  'relation.zener.shunt.name': 'Zener shunt regulator',
+  'relation.zener.shunt.note':
+    'Worst case: Rs comes from the lowest input at the heaviest load, the zener’s dissipation from the highest input at the lightest. Rs is the largest resistor that still regulates, so fit the next standard value below it.',
+  'relation.zener.shunt.explain.Rs':
+    'At the lowest input and the heaviest load the zener must still get its minimum current; any larger resistor and it stops regulating.',
+  'relation.zener.shunt.explain.IzMax':
+    'At the highest input, whatever the lightest load does not take flows through the zener.',
+  'relation.zener.shunt.explain.Pz':
+    'The zener holds its voltage at its largest current and turns all of it into heat.',
+  'relation.zener.shunt.explain.Ps':
+    'At the highest input the resistor drops the most, and so dissipates the most.',
+  'relation.zener.shunt.explain.ILmax':
+    'The most load current this resistor can feed while still leaving the zener its minimum.',
+  'relation.zener.shunt.step.ILmax.1': 'Multiply both sides by the current through the resistor.',
+  'relation.zener.shunt.step.ILmax.2':
+    'Divide both sides by the resistor and subtract the zener’s minimum current.',
+
+  'warning.zenerPower.approaching':
+    'In the worst case the zener dissipates {Pz}, which is {percent}% of its {PzRated} rating. Convention is to stay below 80%.',
+  'warning.zenerPower.exceeded':
+    'In the worst case the zener dissipates {Pz} — {percent}% of its {PzRated} rating. With the load at its lightest it will overheat: fit a zener rated for more.',
+  'warning.nonPhysical.negative':
+    'This comes out at {values}, which no real circuit can have: these inputs do not describe one that works.',
+  'warning.nonPhysical.notFinite':
+    'For these inputs a result has no finite value — something divides by zero, or is never reached.',
+
+  'ui.filter.bode': 'Bode plot',
+  'ui.filter.magnitude': 'Gain, dB',
+  'ui.filter.phase': 'Phase',
+  'ui.filter.magnitudeLabel': 'Gain in decibels against frequency, on a logarithmic frequency axis',
+  'ui.filter.phaseLabel': 'Phase in degrees against frequency, on a logarithmic frequency axis',
+  'ui.filter.cornerMark': 'fc {value}',
+  'ui.filter.gainDb': '{value} dB',
+  'ui.filter.empty': 'Enter the components to draw the response.',
+  'ui.filter.lowPassNote':
+    'A decade above the corner the gain is down 20 dB, a factor of ten. The phase passes −45° at the corner on its way to −90°.',
+  'ui.filter.highPassNote':
+    'A decade below the corner the gain is down 20 dB, a factor of ten. The phase passes +45° at the corner on its way down to 0°.',
+  'ui.transient.titleRc': 'Capacitor voltage after the step',
+  'ui.transient.titleRl': 'Inductor current after the step',
+  'ui.transient.labelRc': 'Capacitor voltage against time, with every time constant marked',
+  'ui.transient.labelRl': 'Inductor current against time, with every time constant marked',
+  'ui.transient.seriesRc': 'vC(t)',
+  'ui.transient.seriesRl': 'iL(t)',
+  'ui.transient.tauMark': '{n}τ',
+  'ui.transient.replay': 'Draw it again',
+  'ui.transient.empty':
+    'Enter the components and where the step starts and ends to draw the curve.',
+  'ui.reactance.title': 'Reactance against frequency',
+  'ui.reactance.label': 'Capacitive and inductive reactance against frequency, on logarithmic axes',
+  'ui.reactance.capacitive': 'XC',
+  'ui.reactance.inductive': 'XL',
+  'ui.reactance.empty': 'Enter a frequency and a component to draw its reactance.',
+  'ui.waveform.title': 'One period',
+  'ui.waveform.label': 'One period of the wave, with its peak, RMS and average marked',
+  'ui.waveform.series': 'The wave',
+  'ui.waveform.peak': 'peak {value}',
+  'ui.waveform.rms': 'RMS {value}',
+  'ui.waveform.average': 'average {value}',
+  'ui.waveform.start': '0',
+  'ui.waveform.half': 'T/2',
+  'ui.waveform.period': 'T',
+  'ui.waveform.note':
+    'The RMS is the DC voltage that would heat a resistor just as much. The rectified average is what an average-reading meter and a rectifier respond to — which is why a cheap meter reads a square wave wrong.',
+  'ui.waveform.empty': 'Enter any one of the values to draw the wave.',
+  'ui.thevenin.title': 'The network and its equivalent',
+  'ui.thevenin.network': 'The network',
+  'ui.thevenin.equivalent': 'Its Thévenin equivalent, driving the load',
+  'ui.thevenin.dividerLabel': 'A divider of R1 and R2 across Vin, with R3 to the terminals a and b',
+  'ui.thevenin.millmanLabel':
+    'Sources V1 and V2 behind R1 and R2, into a shared R3 across the terminals a and b',
+  'ui.thevenin.equivalentLabel': 'Vth behind Rth, with the load RL across the terminals',
+  'ui.thevenin.transfer': 'Power in the load',
+  'ui.thevenin.transferLabel':
+    'Power delivered to the load against its resistance, peaking where it equals Rth',
+  'ui.thevenin.matched': 'RL = Rth',
+  'ui.starDelta.title': 'The two shapes',
+  'ui.starDelta.star': 'Star (Y): one resistor from each node to a shared centre.',
+  'ui.starDelta.delta': 'Delta (Δ): one resistor between each pair of nodes.',
+  'ui.starDelta.starLabel': 'A star of Ra, Rb and Rc from nodes a, b and c to a centre',
+  'ui.starDelta.deltaLabel': 'A delta of Rab, Rbc and Rca between nodes a, b and c',
+  'ui.starDelta.mnemonic':
+    'To delta: the sum of the products, over the star resistor opposite. To star: the two delta resistors beside the node, multiplied, over all three.',
+  'ui.timer.title': 'Timing diagram',
+  'ui.timer.output': 'Output',
+  'ui.timer.capacitor': 'Capacitor',
+  'ui.timer.supply': 'Vcc',
+  'ui.timer.trigger': '⅓ Vcc',
+  'ui.timer.threshold': '⅔ Vcc',
+  'ui.timer.astableLabel':
+    'Two periods of the output, and the capacitor charging and discharging between a third and two thirds of the supply',
+  'ui.timer.monostableLabel':
+    'One pulse of the output, and the capacitor charging from empty to two thirds of the supply',
+  'ui.timer.astableNote':
+    'The capacitor never empties: it charges through RA + RB and discharges through RB, between the two comparator levels.',
+  'ui.timer.monostableNote':
+    'A trigger starts the pulse. When the capacitor reaches ⅔ of the supply it is emptied at once and the output drops.',
+  'ui.timer.empty': 'Enter the resistors and the capacitor to draw the timing.',
+  'ui.pwm.rcLink': 'The same filter in the RC filter calculator',
+  'ui.pwm.rcLinkNote':
+    'Its gain at the PWM frequency is how much of the fundamental — most of the ripple — gets through.',
+  'ui.sim.rmsLink': 'Peak, RMS and average of this sine',
+  'ui.sim.rmsLinkNote':
+    'The meter’s true RMS should read the calculator’s, offset and noise aside.',
 };

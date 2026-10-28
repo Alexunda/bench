@@ -113,6 +113,7 @@ describe('the sheet as a whole', () => {
       'semiconductor',
       'network',
       'power',
+      'ac',
     ]);
   });
 

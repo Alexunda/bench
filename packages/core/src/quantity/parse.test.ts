@@ -4,6 +4,7 @@ import { expectClose } from '../test-support/close.js';
 import { type ParseErrorCode, parseQuantity } from './parse.js';
 import {
   AMPERE,
+  DEGREE,
   DEGREE_CELSIUS,
   FARAD,
   HENRY,
@@ -134,6 +135,11 @@ const VALID: readonly ValidCase[] = [
   { input: '25°C', value: 25, unit: DEGREE_CELSIUS, why: 'Celsius, unspaced' },
   { input: '25 degC', value: 25, unit: DEGREE_CELSIUS, why: 'ASCII Celsius' },
   { input: '298.15 K', value: 298.15, unit: KELVIN, why: 'kelvin' },
+
+  // --- angle --------------------------------------------------------------------------
+  { input: '-45°', value: -45, unit: DEGREE, why: 'a phase angle' },
+  { input: '90 °', value: 90, unit: DEGREE, why: 'a phase angle, spaced' },
+  { input: '30 deg', value: 30, unit: DEGREE, why: 'ASCII degrees' },
 
   // --- extremes -----------------------------------------------------------------------
   { input: '1e24', defaultUnit: OHM, value: 1e24, unit: OHM, why: 'very large magnitude' },

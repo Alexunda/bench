@@ -44,7 +44,7 @@ import { midway, quantityParam, wholePeriods } from '../sim/params.js';
 import { patchParams, SCOPE_KEYS, scaleKey, type ScopeDefaults } from '../sim/scope-settings.js';
 import { useSimulation } from '../sim/useSimulation.js';
 import { LED_PRESETS, ledPreset } from './presets/led.js';
-import type { ToolManifest, ToolPanelProps } from './types.js';
+import { type ToolManifest, type ToolPanelProps, VARIANT_KEY } from './types.js';
 
 /**
  * The PWM demo: one switch, three loads, and the three things PWM is really for.
@@ -527,6 +527,17 @@ function RcSection({
     capacitance: load.capacitance,
   });
   const warnings = evaluateRules([pwmFilterRule], pwmFilterContext(analysis, options.supply));
+  // The filter calculator at the PWM frequency: its |H| there is how much of the fundamental —
+  // the biggest part of the ripple — gets through.
+  const link = calculatorHref(
+    'filter',
+    [
+      ['R', load.resistance, OHM],
+      ['C', load.capacitance, FARAD],
+      ['f', options.frequency, HERTZ],
+    ],
+    { [VARIANT_KEY]: 'rc-low-pass' },
+  );
 
   return (
     <Section title={t('ui.pwm.load.rc')}>
@@ -604,7 +615,7 @@ function RcSection({
           derived={undefined}
         />
       </div>
-      <p className="text-xs text-dim">{t('ui.pwm.rcNoCalculator')}</p>
+      <CalculatorLink href={link} label={t('ui.pwm.rcLink')} note={t('ui.pwm.rcLinkNote')} />
     </Section>
   );
 }

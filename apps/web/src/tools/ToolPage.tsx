@@ -1,10 +1,12 @@
 import {
   formatQuantityText,
   type GivenValue,
+  nonPhysicalResultRule,
   parseQuantity,
   type Quantity,
   type Severity,
   solve,
+  type ValidationRule,
   type VariableId,
   type VariableSpec,
 } from '@bench/core';
@@ -17,7 +19,8 @@ import { NumericField } from '../components/NumericField.js';
 import { Readout, type ReadoutTone } from '../components/Readout.js';
 import { WarningBanner } from '../components/WarningBanner.js';
 import { useLocale } from '../i18n/locale.js';
-import { LIST_SEPARATOR, type ToolManifest } from './types.js';
+import { type ActiveFace, activeFace, exampleFor, switchVariant } from './faces.js';
+import { LIST_SEPARATOR, type ToolManifest, VARIANT_KEY } from './types.js';
 
 /**
  * Renders any manifest. There is exactly one of these, and it is the reason a tool is one
@@ -33,17 +36,27 @@ const SEVERITY_TONE: Record<Severity, ReadoutTone> = {
   danger: 'danger',
 };
 
-function indexVariables(tool: ToolManifest): ReadonlyMap<VariableId, VariableSpec> {
+function indexVariables(face: ActiveFace): ReadonlyMap<VariableId, VariableSpec> {
   const specs = new Map<VariableId, VariableSpec>();
-  for (const relation of tool.relations) {
+  for (const relation of face.relations) {
     for (const spec of relation.variables) {
       if (!specs.has(spec.id)) specs.set(spec.id, spec);
     }
   }
-  for (const spec of tool.parameters ?? []) {
+  for (const spec of face.parameters ?? []) {
     if (!specs.has(spec.id)) specs.set(spec.id, spec);
   }
   return specs;
+}
+
+/**
+ * The manifest's rules, plus the one every solve gets: a negative resistance or a time that
+ * never arrives is wrong in any tool, so no tool has to remember to ask for it.
+ */
+function rulesFor(tool: ToolManifest): readonly ValidationRule[] {
+  return tool.rules.includes(nonPhysicalResultRule)
+    ? tool.rules
+    : [...tool.rules, nonPhysicalResultRule];
 }
 
 function splitList(raw: string | undefined): readonly string[] {
@@ -61,24 +74,33 @@ export function ToolPage({
   readonly onParamsChange: (next: Readonly<Record<string, string>>) => void;
 }) {
   const { t, locale } = useLocale();
-  const specs = useMemo(() => indexVariables(tool), [tool]);
+  const variantId = params[VARIANT_KEY];
+  const face = useMemo(
+    () => activeFace(tool, variantId === undefined ? {} : { [VARIANT_KEY]: variantId }),
+    [tool, variantId],
+  );
+  const specs = useMemo(() => indexVariables(face), [face]);
+  const rules = useMemo(() => rulesFor(tool), [tool]);
 
   // No tool is ever an empty form: the worked example loads on first arrival, but only once,
-  // so clearing the fields does not immediately refill them.
+  // so clearing the fields does not immediately refill them. A link that names only a variant —
+  // `#/filter?variant=rl-high-pass` — arrives empty too, and opens on that variant's example.
   const seeded = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (seeded.current === tool.id) return;
     seeded.current = tool.id;
-    if (Object.keys(params).length === 0 && Object.keys(tool.example).length > 0) {
-      onParamsChange(tool.example);
+    const example = exampleFor(face);
+    const typed = Object.keys(params).filter((key) => key !== VARIANT_KEY);
+    if (typed.length === 0 && Object.keys(example).length > 0) {
+      onParamsChange(example);
     }
-  }, [tool, params, onParamsChange]);
+  }, [tool, face, params, onParamsChange]);
 
   const { outcome, fieldErrors } = useMemo(() => {
     const given: GivenValue[] = [];
     const errors = new Set<VariableId>();
 
-    for (const id of tool.variables) {
+    for (const id of face.variables) {
       const spec = specs.get(id);
       if (!spec) continue;
 
@@ -106,10 +128,10 @@ export function ToolPage({
     }
 
     return {
-      outcome: solve({ relations: tool.relations, given, rules: tool.rules }),
+      outcome: solve({ relations: face.relations, given, rules }),
       fieldErrors: errors,
     };
-  }, [tool, params, specs]);
+  }, [face, rules, params, specs]);
 
   const toneFor = (id: VariableId): ReadoutTone => {
     let worst: Severity | undefined;
@@ -150,7 +172,8 @@ export function ToolPage({
     );
   }
 
-  const scalarVariables = tool.variables.filter((id) => specs.get(id)?.arity !== 'list');
+  const scalarVariables = face.variables.filter((id) => specs.get(id)?.arity !== 'list');
+  const Visualise = tool.visualise;
 
   return (
     <article className="flex flex-col gap-6">
@@ -162,9 +185,29 @@ export function ToolPage({
             {t('ui.inputs')}
           </h2>
 
-          {tool.presets && tool.presets.length > 0 && (
+          {tool.variants && tool.variants.length > 1 && (
+            <div role="group" aria-label={t('ui.variant')} className="flex flex-wrap gap-1.5">
+              {tool.variants.map((variant) => (
+                <button
+                  key={variant.id}
+                  type="button"
+                  aria-pressed={variant.id === face.variant?.id}
+                  onClick={() => onParamsChange(switchVariant(params, variant))}
+                  className={`min-h-9 rounded-sm border px-3 py-1.5 text-sm hover:border-signal ${
+                    variant.id === face.variant?.id
+                      ? 'border-signal/60 text-ink'
+                      : 'border-line text-dim'
+                  }`}
+                >
+                  {variant.label[locale]}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {face.presets && face.presets.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
-              {tool.presets.map((preset) => (
+              {face.presets.map((preset) => (
                 <button
                   key={preset.id}
                   type="button"
@@ -178,7 +221,7 @@ export function ToolPage({
           )}
 
           <div className="flex flex-col gap-3">
-            {tool.variables.map((id) => {
+            {face.variables.map((id) => {
               const spec = specs.get(id);
               if (!spec) return null;
 
@@ -212,14 +255,14 @@ export function ToolPage({
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => onParamsChange(tool.example)}
+              onClick={() => onParamsChange(exampleFor(face))}
               className="rounded-sm border border-line px-3 py-1.5 text-xs text-dim hover:border-signal hover:text-ink"
             >
               {t('ui.reset')}
             </button>
             <button
               type="button"
-              onClick={() => onParamsChange({})}
+              onClick={() => onParamsChange(face.variant ? { [VARIANT_KEY]: face.variant.id } : {})}
               className="rounded-sm border border-line px-3 py-1.5 text-xs text-dim hover:border-signal hover:text-ink"
             >
               {t('ui.clear')}
@@ -263,6 +306,12 @@ export function ToolPage({
           </div>
         </section>
       </div>
+
+      {Visualise && (
+        <section className="flex flex-col gap-4 rounded-sm border border-line bg-panel p-4">
+          <Visualise outcome={outcome} variant={face.variant?.id} params={params} />
+        </section>
+      )}
 
       {outcome.conflicts.length > 0 && (
         <ul className="flex flex-col gap-2">

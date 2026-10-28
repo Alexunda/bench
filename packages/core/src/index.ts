@@ -32,6 +32,7 @@ export {
   CANONICAL_UNITS,
   canonicalUnitFor,
   COULOMB,
+  DEGREE,
   DEGREE_CELSIUS,
   derivedUnit,
   describeDimension,
@@ -170,6 +171,7 @@ export {
 } from './relations/solutions.js';
 export { evaluateRules, makeValidationContext } from './relations/validation.js';
 export { makeRenderer, type RenderMode } from './relations/latex.js';
+export { sweep, type SweepOptions, type SweepPoint, type SweepScale } from './relations/sweep.js';
 
 export {
   ALL_RELATIONS,
@@ -184,7 +186,9 @@ export {
   conductorDropRule,
   dividerLoadingRule,
   ledCurrentRule,
+  nonPhysicalResultRule,
   resistorDeratingRule,
+  zenerPowerRule,
 } from './relations/rules/index.js';
 
 export { batteryRuntime } from './relations/library/battery.js';
@@ -194,6 +198,32 @@ export { ledSeriesResistor } from './relations/library/led.js';
 export { parallelNetwork, seriesNetwork } from './relations/library/network.js';
 export { ohmsLaw } from './relations/library/ohm.js';
 export { resistorTemperatureRise } from './relations/library/thermal.js';
+// Phase 7a
+export { highPassFilter, lowPassFilter } from './relations/library/filter.js';
+export { frequencyPeriod } from './relations/library/period.js';
+export { capacitiveReactance, inductiveReactance } from './relations/library/reactance.js';
+export { deltaToStar, starToDelta } from './relations/library/star-delta.js';
+export { theveninDivider, theveninLoad, theveninMillman } from './relations/library/thevenin.js';
+export {
+  TIMER555_THRESHOLD,
+  TIMER555_TRIGGER,
+  timer555Astable,
+  timer555Monostable,
+} from './relations/library/timer555.js';
+export {
+  capacitorStep,
+  cornerFrequency,
+  inductorStep,
+  rcTimeConstant,
+  rlTimeConstant,
+} from './relations/library/transient.js';
+export {
+  sineWave,
+  squareWave,
+  triangularWave,
+  waveformPeakToPeak,
+} from './relations/library/waveform.js';
+export { zenerShuntRegulator } from './relations/library/zener.js';
 export * as variables from './relations/library/variables.js';
 
 // --- Phase 4: modules that are deliberately not relations --------------------------------
@@ -249,14 +279,11 @@ export {
 } from './sim/models/sine.js';
 
 export {
-  cornerFrequency,
   LN9,
   nextSquareEdge,
-  rcTimeConstant,
   relax,
   relaxAverage,
   riseTimeToTau,
-  rlTimeConstant,
   settlingTime,
   type SquareProgram,
   squareLevelAt,

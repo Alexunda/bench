@@ -91,6 +91,17 @@ export const PERCENT = defineUnit('percent', '%', DIMENSIONLESS, {
 });
 
 /**
+ * Degrees of angle, for a phase. An angle is a ratio of two lengths, so it is dimensionless and
+ * its SI base is the radian: a degree is π/180 of one. Not canonical, for the same reason as
+ * percent — arithmetic produces a plain ratio, which is radians, and a variable that means an
+ * angle opts into degrees by declaring them (ADR 0021).
+ */
+export const DEGREE = defineUnit('degree', '°', DIMENSIONLESS, {
+  toBaseFactor: Math.PI / 180,
+  allowsSiPrefix: false,
+});
+
+/**
  * Thermal resistance, as printed on every package datasheet. Not canonical: arithmetic
  * never produces it, because K/W shares its dimension with nothing else worth naming.
  */
@@ -136,6 +147,7 @@ export const ALL_UNITS: readonly Unit[] = [
   DEGREE_CELSIUS,
   KELVIN_PER_WATT,
   PERCENT,
+  DEGREE,
   HOUR,
   AMPERE_HOUR,
   WATT_HOUR,

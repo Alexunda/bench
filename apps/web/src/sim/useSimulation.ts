@@ -76,7 +76,8 @@ export interface SimulationHandle {
   readonly effectiveSpeed: number | undefined;
 }
 
-function prefersReducedMotion(): boolean {
+/** Shared with anything else that animates: a charging curve drawing itself, say. */
+export function prefersReducedMotion(): boolean {
   try {
     return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   } catch {

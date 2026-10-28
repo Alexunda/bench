@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { quantity, toBaseValue } from '../../quantity/quantity.js';
 import { AMPERE, FARAD, HENRY, HERTZ, OHM, PERCENT, RATIO, VOLT } from '../../quantity/units.js';
 import { ledSeriesResistor } from '../../relations/library/led.js';
-import { solve } from '../../relations/solver.js';
+import { cornerFrequency, rcTimeConstant } from '../../relations/library/transient.js';
+import { requireSolved, solve } from '../../relations/solver.js';
 import { pwmFilterRule } from '../../relations/rules/index.js';
 import { evaluateRules } from '../../relations/validation.js';
 import { expectClose } from '../../test-support/close.js';
@@ -132,6 +133,31 @@ describe('RC low-pass filter', () => {
     expectClose(base(minimum(buffer, 1, from, to + 1)), base(expected.minimum), 1e-9);
     // A linear filter passes DC with a gain of exactly one.
     expectClose(base(mean(buffer, 1, from, to)), 1.25, 1e-3);
+  });
+
+  /*
+   * ADR 0014's promise, kept: the PWM demo's corner and time constant are the filter
+   * calculator's, solved from the same relations, so the demo and its calculator link cannot
+   * disagree.
+   */
+  it('takes its corner and time constant from the filter calculator’s relations', () => {
+    const analysis = analyseRcFilter({
+      frequency: quantity(1000, HERTZ),
+      duty: quantity(0.25, RATIO),
+      supply: quantity(5, VOLT),
+      resistance: quantity(4700, OHM),
+      capacitance: quantity(220e-9, FARAD),
+    });
+    const calculator = solve({
+      relations: [rcTimeConstant, cornerFrequency],
+      given: [
+        { id: 'R', value: quantity(4700, OHM) },
+        { id: 'C', value: quantity(220e-9, FARAD) },
+      ],
+    });
+
+    expect(base(analysis.corner)).toBe(base(requireSolved(calculator, 'fc')));
+    expect(base(analysis.timeConstant)).toBe(base(requireSolved(calculator, 'tau')));
   });
 
   it('agrees with the textbook approximation when the period is short against τ', () => {

@@ -35,31 +35,17 @@ export function switchedAverage(level: number, duty: number): number {
   return level * duty;
 }
 
-/*
- * The three first-order constants the PWM demo needs. They are formulas in their own right,
- * and Phase 7 turns them into relations with a calculator behind them (BRIEF, Phase 7). Until
- * then they exist once, here, rather than at each call site — which is also the one place
- * Phase 7 has to look.
- */
-export function rcTimeConstant(resistance: number, capacitance: number): number {
-  return resistance * capacitance;
-}
-
-export function rlTimeConstant(inductance: number, resistance: number): number {
-  return inductance / resistance;
-}
-
-/** The corner of a first-order filter, where its response is 3 dB down. */
-export function cornerFrequency(tau: number): number {
-  return 1 / (2 * Math.PI * tau);
-}
-
 export function tauToRiseTime(tau: number): number {
   return tau * LN9;
 }
 
 /**
  * The value after `dt` of exponential approach to `target`. Exact.
+ *
+ * This is the step response `capacitorStep` and `inductorStep` state, written a second time on
+ * purpose: the kernel calls it thousands of times a frame, where `solve()` would allocate a
+ * derivation per call. A test pins the two together (ADR 0019, ADR 0021). The time constants
+ * and the corner frequency that used to sit beside it are relations now, in `transient.ts`.
  *
  * A time constant of zero or less is an ideal response — the value jumps straight to the
  * target — which is how an ideal edge is expressed without a special case at every caller.

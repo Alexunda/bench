@@ -1,6 +1,7 @@
 import { formatQuantityText } from '../../quantity/format.js';
-import { toBaseValue } from '../../quantity/quantity.js';
-import type { ValidationRule, WarningDraft } from '../types.js';
+import { type Quantity, toBaseValue } from '../../quantity/quantity.js';
+import { relationById } from '../registry.js';
+import type { Derivation, ValidationRule, VariableId, WarningDraft } from '../types.js';
 
 /**
  * The validation rules the brief names.
@@ -13,36 +14,63 @@ import type { ValidationRule, WarningDraft } from '../types.js';
 const NONE: readonly WarningDraft[] = [];
 
 /**
- * A resistor run near its rating gets hot, drifts, and eventually fails. 80% is the
+ * A part run near its power rating gets hot, drifts, and eventually fails. 80% is the
  * conventional derating point, and exceeding the rating outright is a different severity.
+ *
+ * Written once for every part with a rating — a resistor, a zener — so the 80% is too.
  */
+function deratingDrafts(
+  dissipation: Quantity | undefined,
+  rating: Quantity | undefined,
+  ids: { readonly power: VariableId; readonly rating: VariableId },
+  exceededKey: string,
+): readonly WarningDraft[] {
+  if (!dissipation || !rating) return NONE;
+
+  const dissipated = toBaseValue(dissipation);
+  const rated = toBaseValue(rating);
+  if (!Number.isFinite(dissipated) || rated <= 0) return NONE;
+
+  const fraction = dissipated / rated;
+  if (fraction <= 0.8) return NONE;
+
+  const params = {
+    [ids.power]: formatQuantityText(dissipation),
+    [ids.rating]: formatQuantityText(rating),
+    percent: (fraction * 100).toFixed(0),
+  };
+  const variables = [ids.power, ids.rating];
+
+  return fraction > 1
+    ? [{ params, variables, severity: 'danger', messageKey: exceededKey }]
+    : [{ params, variables }];
+}
+
 export const resistorDeratingRule: ValidationRule = {
   id: 'rule.resistorDerating',
   severity: 'caution',
   messageKey: 'warning.resistorDerating.approaching',
-  evaluate: (context) => {
-    const dissipation = context.value('P');
-    const rating = context.value('Prating');
-    if (!dissipation || !rating) return NONE;
+  evaluate: (context) =>
+    deratingDrafts(
+      context.value('P'),
+      context.value('Prating'),
+      { power: 'P', rating: 'Prating' },
+      'warning.resistorDerating.exceeded',
+    ),
+};
 
-    const dissipated = toBaseValue(dissipation);
-    const rated = toBaseValue(rating);
-    if (!Number.isFinite(dissipated) || rated <= 0) return NONE;
-
-    const fraction = dissipated / rated;
-    if (fraction <= 0.8) return NONE;
-
-    const params = {
-      P: formatQuantityText(dissipation),
-      Prating: formatQuantityText(rating),
-      percent: (fraction * 100).toFixed(0),
-    };
-    const variables = ['P', 'Prating'];
-
-    return fraction > 1
-      ? [{ params, variables, severity: 'danger', messageKey: 'warning.resistorDerating.exceeded' }]
-      : [{ params, variables }];
-  },
+/** A zener absorbs whatever the load does not take, so its worst case is the lightest load. */
+export const zenerPowerRule: ValidationRule = {
+  id: 'rule.zenerPower',
+  severity: 'caution',
+  messageKey: 'warning.zenerPower.approaching',
+  evaluate: (context) =>
+    deratingDrafts(
+      context.value('Pz'),
+      context.value('PzRated'),
+      { power: 'Pz', rating: 'PzRated' },
+      'warning.zenerPower.exceeded',
+    ),
 };
 
 /** Exceeding the absolute maximum forward current does not dim an LED, it kills it. */
@@ -231,6 +259,63 @@ export const batteryDeratingRule: ValidationRule = {
   },
 };
 
+/**
+ * A result no circuit can have: a negative resistance, a capacitor of minus a microfarad, a
+ * time that never arrives. Each is what a relation honestly returns for inputs that do not
+ * describe a working circuit — 2 V cannot drive a 3 V LED, so its series resistor comes out at
+ * −100 Ω — and until Phase 7 the readout showed it without a word.
+ *
+ * "Cannot be negative" is read off the variable's own domain, so the rule needs no list of
+ * which quantities are signed: a voltage may sit either side of ground where its domain says so,
+ * a percentage error may be negative, and a temperature in °C may be — but not below 0 K, which
+ * is where its base value turns negative.
+ *
+ * Only derived values are checked. A negative number somebody typed is theirs to type; what
+ * matters is what the relations make of it.
+ */
+export const nonPhysicalResultRule: ValidationRule = {
+  id: 'rule.nonPhysical',
+  severity: 'danger',
+  messageKey: 'warning.nonPhysical.negative',
+  evaluate: (context) => {
+    const negative: Derivation[] = [];
+    const unbounded: Derivation[] = [];
+
+    for (const derivation of context.derivations) {
+      const base = toBaseValue(derivation.result);
+      if (!Number.isFinite(base)) unbounded.push(derivation);
+      else if (base < 0 && cannotBeNegative(derivation)) negative.push(derivation);
+    }
+
+    // One warning per kind, naming every offender, so two bad results are one message.
+    const drafts: WarningDraft[] = [];
+    if (negative.length > 0) {
+      drafts.push({
+        params: { values: negative.map((one) => formatQuantityText(one.result)).join(', ') },
+        variables: negative.map((one) => one.solves),
+      });
+    }
+    if (unbounded.length > 0) {
+      drafts.push({
+        params: {},
+        variables: unbounded.map((one) => one.solves),
+        severity: 'caution',
+        messageKey: 'warning.nonPhysical.notFinite',
+      });
+    }
+    return drafts;
+  },
+};
+
+/** True when the variable's domain starts at or above zero — in base units, so 0 K for °C. */
+function cannotBeNegative(derivation: Derivation): boolean {
+  const spec = relationById(derivation.relationId)?.variables.find(
+    (variable) => variable.id === derivation.solves,
+  );
+  const floor = spec?.domain.min;
+  return floor !== undefined && toBaseValue(floor) >= 0;
+}
+
 export const ALL_RULES: readonly ValidationRule[] = [
   resistorDeratingRule,
   ledCurrentRule,
@@ -239,4 +324,6 @@ export const ALL_RULES: readonly ValidationRule[] = [
   batteryDeratingRule,
   busSagRule,
   pwmFilterRule,
+  zenerPowerRule,
+  nonPhysicalResultRule,
 ];

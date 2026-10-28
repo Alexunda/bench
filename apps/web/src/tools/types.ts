@@ -4,6 +4,7 @@ import type {
   Quantity,
   Relation,
   RelationCategory,
+  SolveOutcome,
   ValidationRule,
   VariableId,
   VariableSpec,
@@ -45,6 +46,51 @@ export interface ToolPanelProps {
   readonly onParamsChange: (next: Readonly<Record<string, string>>) => void;
 }
 
+/**
+ * What a solver tool shows: the relations it solves, the rows it displays and the worked example
+ * it opens on. A plain tool has one; a tool with variants has one per variant.
+ */
+export interface SolverFace {
+  readonly relations: readonly Relation[];
+  /** Display order of the variable rows. Each row is an input until it is derived. */
+  readonly variables: readonly VariableId[];
+  /**
+   * Specs for inputs that no relation declares, because nothing solves for them — a package
+   * rating, an absolute maximum. They come off a datasheet and exist to be read by a rule.
+   */
+  readonly parameters?: readonly VariableSpec[];
+  /**
+   * A worked example, as the engineering-notation strings a user would type. Loaded on
+   * first visit so no tool is ever an empty form.
+   */
+  readonly example: Readonly<Record<string, string>>;
+  /** Optional one-click starting points, such as an LED colour or a conductor material. */
+  readonly presets?: readonly ToolPreset[];
+}
+
+/**
+ * One of several relation sets a single page can switch between: a low-pass or a high-pass
+ * filter, an astable or a monostable 555, a sine or a square wave. They share a page because
+ * they share a question — what comes out of this filter — and differ only in the circuit.
+ */
+export interface ToolVariant extends SolverFace {
+  /** URL-safe. Travels in the URL under `variant`. */
+  readonly id: string;
+  readonly label: LocalisedText;
+}
+
+/**
+ * What a tool's picture is drawn from. It receives the solve rather than recomputing anything,
+ * so a curve drawn under a readout cannot disagree with it; anything it plots across a range it
+ * gets from core's `sweep`, which solves the same relations again.
+ */
+export interface ToolVisualiseProps {
+  readonly outcome: SolveOutcome;
+  /** The active variant's id, or undefined for a tool without variants. */
+  readonly variant: string | undefined;
+  readonly params: Readonly<Record<string, string>>;
+}
+
 export interface ToolManifest {
   /** URL slug. `#/ohms-law`. */
   readonly id: string;
@@ -73,6 +119,14 @@ export interface ToolManifest {
   readonly eSeries: ESeriesName;
   /** Optional one-click starting points, such as an LED colour or a conductor material. */
   readonly presets?: readonly ToolPreset[];
+  /**
+   * Switchable relation sets on one page. A tool that has them keeps everything in them: its own
+   * `relations`, `variables` and `example` stay empty, so nothing is said in two places. The
+   * first variant is the one a fresh visit opens on.
+   */
+  readonly variants?: readonly ToolVariant[];
+  /** A picture under the readouts — a Bode plot, a charging curve, a schematic. */
+  readonly visualise?: ComponentType<ToolVisualiseProps>;
   /** Set on a tool that is a lookup or a converter rather than a solver. */
   readonly panel?: ComponentType<ToolPanelProps>;
   /**
@@ -90,3 +144,6 @@ export interface ToolManifest {
 /** A list variable's values travel through the URL joined by this, not by a comma —
  *  a comma is a decimal separator on a Danish keyboard. */
 export const LIST_SEPARATOR = '|';
+
+/** The URL key that holds a tool's active variant. */
+export const VARIANT_KEY = 'variant';

@@ -1,13 +1,21 @@
 import { describe, expect, it } from 'vitest';
 
 import { quantity } from '../../quantity/quantity.js';
-import { AMPERE, OHM, VOLT, WATT } from '../../quantity/units.js';
+import { AMPERE, DEGREE_CELSIUS, KELVIN, OHM, VOLT, WATT } from '../../quantity/units.js';
 import { dividerLoaded, dividerUnloaded } from '../library/divider.js';
 import { ledSeriesResistor } from '../library/led.js';
 import { ohmsLaw } from '../library/ohm.js';
 import { resistorTemperatureRise } from '../library/thermal.js';
+import { zenerShuntRegulator } from '../library/zener.js';
 import { solve } from '../solver.js';
-import { ALL_RULES, dividerLoadingRule, ledCurrentRule, resistorDeratingRule } from './index.js';
+import {
+  ALL_RULES,
+  dividerLoadingRule,
+  ledCurrentRule,
+  nonPhysicalResultRule,
+  resistorDeratingRule,
+  zenerPowerRule,
+} from './index.js';
 import { makeValidationContext, evaluateRules } from '../validation.js';
 
 const EMPTY = makeValidationContext(new Map(), new Map(), []);
@@ -164,5 +172,131 @@ describe('the rule engine', () => {
       'rule.dividerLoading',
       'rule.resistorDerating',
     ]);
+  });
+});
+
+describe('zener power rule', () => {
+  // 5.1 V zener, 9–12 V in, no minimum load: 226 mW in the zener (see the relation's tests).
+  const zener = (rating: number) =>
+    solve({
+      relations: [zenerShuntRegulator],
+      given: [
+        { id: 'VinMin', value: quantity(9, VOLT) },
+        { id: 'VinMax', value: quantity(12, VOLT) },
+        { id: 'Vz', value: quantity(5.1, VOLT) },
+        { id: 'IzMin', value: quantity(5e-3, AMPERE) },
+        { id: 'ILmax', value: quantity(20e-3, AMPERE) },
+        { id: 'ILmin', value: quantity(0, AMPERE) },
+        { id: 'PzRated', value: quantity(rating, WATT) },
+      ],
+      rules: [zenerPowerRule],
+    });
+
+  it('stays quiet for a zener rated well above its worst case', () => {
+    expect(zener(0.5).warnings).toEqual([]);
+  });
+
+  it('cautions past 80% of the rating, with the same threshold as a resistor', () => {
+    expect(zener(0.25).warnings[0]).toMatchObject({
+      ruleId: 'rule.zenerPower',
+      severity: 'caution',
+      params: { Pz: '226 mW', PzRated: '250 mW', percent: '90' },
+    });
+  });
+
+  it('is a danger once the worst case exceeds the rating', () => {
+    expect(zener(0.2).warnings[0]).toMatchObject({
+      severity: 'danger',
+      messageKey: 'warning.zenerPower.exceeded',
+    });
+  });
+});
+
+describe('non-physical-result rule', () => {
+  /*
+   * The case Phase 7 found: a 3 V LED on a 2 V supply. The resistor would have to be −50 Ω
+   * and dissipate −20 mW, and until this rule the readout showed both without a word.
+   */
+  it('flags a series resistor that would have to be negative', () => {
+    const outcome = solve({
+      relations: [ledSeriesResistor],
+      given: [
+        { id: 'Vs', value: quantity(2, VOLT) },
+        { id: 'Vf', value: quantity(3, VOLT) },
+        { id: 'If', value: quantity(20e-3, AMPERE) },
+      ],
+      rules: [nonPhysicalResultRule],
+    });
+
+    expect(outcome.warnings).toHaveLength(1);
+    expect(outcome.warnings[0]).toMatchObject({
+      ruleId: 'rule.nonPhysical',
+      severity: 'danger',
+      messageKey: 'warning.nonPhysical.negative',
+      params: { values: '-50.0 Ω, -20.0 mW' },
+      variables: ['Rs', 'Ps'],
+    });
+  });
+
+  it('leaves a negative voltage alone where the domain allows one', () => {
+    // A divider off a −12 V rail is an ordinary divider.
+    const outcome = solve({
+      relations: [dividerUnloaded],
+      given: [
+        { id: 'Vin', value: quantity(-12, VOLT) },
+        { id: 'R1', value: quantity(10e3, OHM) },
+        { id: 'R2', value: quantity(10e3, OHM) },
+      ],
+      rules: [nonPhysicalResultRule],
+    });
+    expect(outcome.values.get('Vout')?.value).toBe(-6);
+    expect(outcome.warnings).toEqual([]);
+  });
+
+  it('allows a temperature below 0 °C but not below 0 K', () => {
+    const solveFor = (junction: number) =>
+      solve({
+        relations: [resistorTemperatureRise],
+        given: [
+          { id: 'Tj', value: quantity(junction, DEGREE_CELSIUS) },
+          { id: 'deltaT', value: quantity(10, KELVIN) },
+        ],
+        rules: [nonPhysicalResultRule],
+      });
+
+    // 10 K below a −20 °C part is −30 °C of air: cold, and perfectly possible.
+    expect(solveFor(-20).warnings).toEqual([]);
+    // 10 K below a −270 °C part would be colder than absolute zero.
+    expect(solveFor(-270).warnings[0]).toMatchObject({ variables: ['Tamb'] });
+  });
+
+  it('cautions when a result has no finite value', () => {
+    // No current through a resistance is an open circuit: V/0 is infinite, not an error.
+    const outcome = solve({
+      relations: [ohmsLaw],
+      given: [
+        { id: 'V', value: quantity(5, VOLT) },
+        { id: 'I', value: quantity(0, AMPERE) },
+      ],
+      rules: [nonPhysicalResultRule],
+    });
+
+    expect(outcome.warnings.map((one) => [one.severity, one.messageKey])).toEqual([
+      ['caution', 'warning.nonPhysical.notFinite'],
+    ]);
+    expect(outcome.warnings[0]?.variables).toContain('R');
+  });
+
+  it('says nothing about a circuit that works', () => {
+    const outcome = solve({
+      relations: [ledSeriesResistor],
+      given: [
+        { id: 'Vs', value: quantity(5, VOLT) },
+        { id: 'Vf', value: quantity(2.1, VOLT) },
+        { id: 'If', value: quantity(20e-3, AMPERE) },
+      ],
+      rules: [nonPhysicalResultRule],
+    });
+    expect(outcome.warnings).toEqual([]);
   });
 });

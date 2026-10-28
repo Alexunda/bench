@@ -125,12 +125,17 @@ describe('PWM', () => {
     expect(screen.getAllByText('2').length).toBeGreaterThan(0); // 2.50 A at stall
   });
 
-  it('has no calculator to link the RC filter to yet, and says why', () => {
+  /*
+   * The link Phase 5 left out on purpose, because RC filters were Phase 7: the filter
+   * calculator, on the low-pass variant, with the demo's R and C and asked about the PWM
+   * frequency itself.
+   */
+  it('links its RC filter to the filter calculator, at the PWM frequency', () => {
     show('pwm', { load: 'rc' });
-    expect(screen.getByText(/no RC calculator/)).toBeDefined();
-    expect(
-      screen.queryAllByRole('link').some((a) => a.getAttribute('href')?.startsWith('#/')),
-    ).toBe(false);
+    expect(linkTo('filter')).toEqual({
+      toolId: 'filter',
+      params: { variant: 'rc-low-pass', R: '10000', C: '0.000001', f: '1000' },
+    });
   });
 
   it('warns when the filter corner is not far enough below the PWM frequency', () => {
@@ -198,5 +203,15 @@ describe('Power bus', () => {
   it('keeps showing the worked example when the cable has no cross-section', () => {
     expect(() => show('power-bus', { area: '0' })).not.toThrow();
     expect(screen.getByText(/do not describe a circuit/)).toBeDefined();
+  });
+});
+
+describe('signal generator', () => {
+  it('links its sine to the waveform calculator, with the same peak', () => {
+    show('signal-generator', { amplitude: '5V' });
+    expect(linkTo('waveform')).toEqual({
+      toolId: 'waveform',
+      params: { variant: 'sine', Vp: '5' },
+    });
   });
 });

@@ -287,11 +287,27 @@ and a note, or `registry.test.ts` fails.
 - 555 timer in astable and monostable configurations
 - Zener shunt regulator
 
-**Done when:** No file in `packages/core` outside the new relation files was modified. If any shared file had to change, note in the ADR why the abstraction leaked.
+**Done when:** No shared type or logic in `packages/core` changed shape. Appending to `registry.ts`, `index.ts`, `rules/index.ts` and `variables.ts` is registration, not a change of shape. If anything shared did have to change, note in the ADR why the abstraction leaked.
 
-Two Phase 5 dependencies to honour here: the PWM demo computes an RC corner frequency, `1/(2πRC)`, itself because no RC relation existed yet (ADR 0014). When this phase adds RC relations, the demo must take the corner from them, and its RC case must gain the calculator link it was deliberately left without.
+*(Amended in 7a. The first wording — "no file in `packages/core` outside the new relation files was modified" — could not be literally true: a relation has to be registered and exported somewhere.)*
+
+Two Phase 5 dependencies to honour here: the PWM demo computes an RC corner frequency, `1/(2πRC)`, itself because no RC relation existed yet (ADR 0014). When this phase adds RC relations, the demo must take the corner from them, and its RC case must gain the calculator link it was deliberately left without. *(Done in 7a.)*
+
+**The phase is split in two, AC first, each its own session and commit.**
+
+- **7a — AC and the rest of 34600** (done, ADR 0021): reactance, RC/RL transients, RC/RL filters with a Bode plot, RMS/peak/average, Thévenin/Norton, star–delta, the 555, the zener regulator, and the PWM migration.
+- **7b — digital (02138)**: number bases, the gate playground, truth table / expression / K-map, the flip-flop and counter simulator, the fan-out checker, and the 02138 relations.
+
+What 7a settled, recorded because the spec above did not anticipate it:
+
+- **Every AC tool fits the `Relation` model.** `relations/types.ts` did not change. What core did need — a `DEGREE` unit for phase, a non-physical-result rule, the PWM migration and a `sweep` that solves relations across a range — is in ADR 0021.
+- **A tool may have variants**: switchable relation sets on one page (four filters, two transients, four waveforms, two Thévenin networks, two 555 modes), with the active one in the URL. **And a picture**: a Bode plot, a charging curve, a schematic, drawn from the solve and from `sweep`, never from a second copy of a formula.
+- **Gain in decibels stays off the formula sheet.** The sheet prints |H| and φ; the plot and the readout convert through `decibel/` (ADR 0012).
+- **A result no circuit can have is now flagged on every tool** — a negative resistor, a duty cycle a 555 cannot make, a time a curve never reaches.
 
 > **Kickoff:** Phase 7 from `docs/BRIEF.md`. Before implementing, tell me which of these do not fit the existing `Relation` model and why.
+>
+> **Kickoff, 7b:** Phase 7b from `docs/BRIEF.md`, following the plan in `CLAUDE.md`.
 
 ---
 

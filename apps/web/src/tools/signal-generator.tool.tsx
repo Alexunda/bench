@@ -10,16 +10,18 @@ import {
 } from '@bench/core';
 import { useMemo } from 'react';
 
+import { CalculatorLink } from '../components/CalculatorLink.js';
 import { LogicAnalyser } from '../components/LogicAnalyser.js';
 import { Multimeter } from '../components/Multimeter.js';
 import { Scope } from '../components/Scope.js';
 import { Transport } from '../components/Transport.js';
 import { useLocale } from '../i18n/locale.js';
 import { HORIZONTAL_DIVISIONS } from '../sim/geometry.js';
+import { calculatorHref } from '../sim/links.js';
 import { wholePeriods } from '../sim/params.js';
 import type { ScopeDefaults } from '../sim/scope-settings.js';
 import { useSimulation } from '../sim/useSimulation.js';
-import type { ToolManifest, ToolPanelProps } from './types.js';
+import { type ToolManifest, type ToolPanelProps, VARIANT_KEY } from './types.js';
 
 /**
  * The signal generator: one sine into a scope, a multimeter and a comparator.
@@ -128,6 +130,13 @@ function SignalGeneratorPanel({ params, onParamsChange }: ToolPanelProps) {
   };
   const binding = { params, onParamsChange, defaults: scopeDefaults };
 
+  // The same sine in the waveform calculator, so the meter's true RMS has a number to match.
+  const rmsLink = calculatorHref(
+    'waveform',
+    [['Vp', parseOr(rawAmplitude, DEFAULTS.amplitude), VOLT]],
+    { [VARIANT_KEY]: 'sine' },
+  );
+
   const set = (key: string) => (event: { target: { value: string } }) =>
     onParamsChange({ ...params, [key]: event.target.value });
 
@@ -179,6 +188,11 @@ function SignalGeneratorPanel({ params, onParamsChange }: ToolPanelProps) {
             {field('seed', 'ui.sim.seed', '1')}
           </div>
           <p className="text-xs text-dim">{t('ui.sim.seedHint')}</p>
+          <CalculatorLink
+            href={rmsLink}
+            label={t('ui.sim.rmsLink')}
+            note={t('ui.sim.rmsLinkNote')}
+          />
         </section>
 
         {/* The readout key updates only as often as the readout tick, not every frame. */}

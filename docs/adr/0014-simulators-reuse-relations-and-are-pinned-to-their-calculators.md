@@ -1,6 +1,6 @@
 # ADR 0014 — Simulators reuse the calculators' relations and are pinned to them by test
 
-**Status:** accepted
+**Status:** accepted; amended by ADR 0021 — the PWM demo's corner now comes from the RC relations
 **Date:** 2026-09-15
 
 ## Context

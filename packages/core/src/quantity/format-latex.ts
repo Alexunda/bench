@@ -21,7 +21,11 @@ const UNIT_MACROS: ReadonlyMap<string, string> = new Map([
   ['Ω', '\\Omega'],
   ['°C', '{}^{\\circ}\\mathrm{C}'],
   ['%', '\\%'],
+  ['°', '{}^{\\circ}'],
 ]);
+
+/** Written against the number with no space, as a degree of angle always is: `45°`, not `45 °`. */
+const UNSPACED = new Set(['°']);
 
 const PREFIX_MACROS: ReadonlyMap<string, string> = new Map([['µ', '\\mu']]);
 
@@ -65,5 +69,8 @@ export function quantityToLatex(q: Quantity, options: FormatOptions = {}): strin
     return suffix === '' ? base : `${base}\\,${suffix}`;
   }
 
-  return suffix === '' ? formatted.mantissa : `${formatted.mantissa}\\,${suffix}`;
+  if (suffix === '') return formatted.mantissa;
+  return UNSPACED.has(formatted.unitSymbol)
+    ? `${formatted.mantissa}${suffix}`
+    : `${formatted.mantissa}\\,${suffix}`;
 }

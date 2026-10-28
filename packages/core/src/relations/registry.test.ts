@@ -231,6 +231,11 @@ describe('registry lookups', () => {
     expect(relationsByCategory('network').map((relation) => relation.id)).toEqual([
       'network.series',
       'network.parallel',
+      'network.starToDelta',
+      'network.deltaToStar',
+      'thevenin.divider',
+      'thevenin.millman',
+      'thevenin.load',
     ]);
   });
 });

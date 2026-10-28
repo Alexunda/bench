@@ -4,6 +4,7 @@ import { quantityToLatex, unitToLatex } from './format-latex.js';
 import { quantity } from './quantity.js';
 import {
   AMPERE,
+  DEGREE,
   DEGREE_CELSIUS,
   FARAD,
   KELVIN_PER_WATT,
@@ -22,6 +23,7 @@ describe('unitToLatex', () => {
     { unit: KELVIN_PER_WATT, latex: '\\mathrm{K/W}', why: 'compound symbol stays intact' },
     { unit: RATIO, latex: '', why: 'dimensionless has nothing to render' },
     { unit: PERCENT, latex: '\\%', why: 'percent must be escaped — it comments out the line' },
+    { unit: DEGREE, latex: '{}^{\\circ}', why: 'a degree of angle is a superscript circle' },
   ])('$unit.symbol → $latex ($why)', ({ unit, latex }: { unit: Unit; latex: string }) => {
     expect(unitToLatex(unit)).toBe(latex);
   });
@@ -63,5 +65,11 @@ describe('quantityToLatex', () => {
     expect(quantityToLatex(quantity(4700, OHM), { significantFigures: 4 })).toBe(
       '4.700\\,\\mathrm{k}\\Omega',
     );
+  });
+});
+
+describe('angles', () => {
+  it('sets a phase against its number, with no space, as a degree of angle always is', () => {
+    expect(quantityToLatex(quantity(-45, DEGREE))).toBe('-45.0{}^{\\circ}');
   });
 });

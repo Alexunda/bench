@@ -16,8 +16,10 @@ import { serialiseInUnit } from './scope-settings.js';
 export function calculatorHref(
   toolId: string,
   entries: readonly (readonly [id: string, value: Quantity, unit: Unit])[],
+  /** Anything that is not a quantity — which variant of the calculator to open on. */
+  extra: Readonly<Record<string, string>> = {},
 ): string {
-  const params: Record<string, string> = {};
+  const params: Record<string, string> = { ...extra };
   for (const [id, value, unit] of entries) {
     const base = toBaseValue(value);
     if (Number.isFinite(base)) params[id] = serialiseInUnit(base, unit);

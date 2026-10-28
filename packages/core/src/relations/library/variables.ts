@@ -3,7 +3,11 @@ import { quantity } from '../../quantity/quantity.js';
 import {
   AMPERE,
   AMPERE_HOUR,
+  DEGREE,
   DEGREE_CELSIUS,
+  FARAD,
+  HENRY,
+  HERTZ,
   HOUR,
   KELVIN,
   KELVIN_PER_WATT,
@@ -12,6 +16,7 @@ import {
   OHM_METRE,
   PERCENT,
   RATIO,
+  SECOND,
   SQUARE_MILLIMETRE,
   type Unit,
   VOLT,
@@ -95,6 +100,15 @@ const resistanceDomain = {
   // 4.7 kΩ resistor reads as a real one in a way that 5.1 kΩ does not.
   realistic: { kind: 'eseries', series: 'E12' },
 } as const;
+/*
+ * A voltage across a resistor and the current through it carry a sign: a divider runs off a
+ * negative rail as happily as a positive one. Only the lower bound differs from the shared
+ * domain, because the non-physical-result rule reads "cannot be negative" from it (ADR 0021);
+ * practice still draws these from the rails, so what it asks about is unchanged.
+ */
+const signedVoltage = { ...voltageDomain, min: quantity(-48, VOLT) } as const;
+const signedCurrent = { ...currentDomain, min: quantity(-2, AMPERE) } as const;
+
 const powerDomain = {
   min: quantity(1e-3, WATT),
   max: quantity(10, WATT),
@@ -103,8 +117,8 @@ const powerDomain = {
 } as const;
 
 // --- Ohm's law and the power set ---------------------------------------------------------
-export const V = defineVariable('V', 'V', VOLT, { domain: voltageDomain });
-export const I = defineVariable('I', 'I', AMPERE, { domain: currentDomain });
+export const V = defineVariable('V', 'V', VOLT, { domain: signedVoltage });
+export const I = defineVariable('I', 'I', AMPERE, { domain: signedCurrent });
 export const R = defineVariable('R', 'R', OHM, {
   isComponentValue: true,
   domain: resistanceDomain,
@@ -112,8 +126,8 @@ export const R = defineVariable('R', 'R', OHM, {
 export const P = defineVariable('P', 'P', WATT, { domain: powerDomain });
 
 // --- Voltage divider ---------------------------------------------------------------------
-export const VIN = defineVariable('Vin', 'V_{in}', VOLT, { domain: voltageDomain });
-export const VOUT = defineVariable('Vout', 'V_{out}', VOLT, { domain: voltageDomain });
+export const VIN = defineVariable('Vin', 'V_{in}', VOLT, { domain: signedVoltage });
+export const VOUT = defineVariable('Vout', 'V_{out}', VOLT, { domain: signedVoltage });
 export const R1 = defineVariable('R1', 'R_1', OHM, {
   isComponentValue: true,
   domain: resistanceDomain,
@@ -131,7 +145,7 @@ export const R2_EFFECTIVE = defineVariable('R2eff', 'R_{2\\parallel L}', OHM, {
   domain: { ...resistanceDomain, askable: false },
 });
 export const VOUT_LOADED = defineVariable('VoutLoaded', 'V_{out(loaded)}', VOLT, {
-  domain: voltageDomain,
+  domain: signedVoltage,
 });
 
 /**
@@ -337,4 +351,277 @@ export const V_SOURCE = defineVariable('Vsource', 'V_{source}', VOLT, {
 /** Asked in practice: what share of the supply the cable eats is the question that matters. */
 export const DROP_PERCENT = defineVariable('dropPercent', '\\Delta V_{\\%}', PERCENT, {
   domain: { min: quantity(0, PERCENT), max: quantity(100, PERCENT) },
+});
+
+// --- Phase 7a: AC, first-order circuits and the bench classics --------------------------
+
+/** E6, because that is the series capacitors and inductors are actually stocked in. */
+const E6 = { kind: 'eseries', series: 'E6' } as const;
+
+/** From mains to the top of what a breadboard circuit does honestly. */
+const frequencyDomain = {
+  min: quantity(0.01, HERTZ),
+  max: quantity(10e6, HERTZ),
+  sampleScale: 'log',
+  realistic: TWO_FIGURES,
+} as const;
+const timeDomain = {
+  min: quantity(1e-9, SECOND),
+  max: quantity(1000, SECOND),
+  sampleScale: 'log',
+  realistic: TWO_FIGURES,
+} as const;
+
+export const FREQUENCY = defineVariable('f', 'f', HERTZ, { domain: frequencyDomain });
+export const PERIOD = defineVariable('T', 'T', SECOND, { domain: timeDomain });
+
+/*
+ * `L` has meant a conductor's length since Phase 4, so inductance takes another id. The symbol
+ * a reader sees is still `L` — only the URL and the solver ever see `Lind`.
+ */
+export const CAPACITANCE = defineVariable('C', 'C', FARAD, {
+  isComponentValue: true,
+  domain: {
+    min: quantity(10e-12, FARAD),
+    max: quantity(10e-3, FARAD),
+    sampleScale: 'log',
+    realistic: E6,
+  },
+});
+export const INDUCTANCE = defineVariable('Lind', 'L', HENRY, {
+  isComponentValue: true,
+  domain: {
+    min: quantity(100e-9, HENRY),
+    max: quantity(10, HENRY),
+    sampleScale: 'log',
+    realistic: E6,
+  },
+});
+
+/** A reactance is an impedance's magnitude, measured in ohms like a resistor's. */
+const reactanceDomain = {
+  min: quantity(0.1, OHM),
+  max: quantity(10e6, OHM),
+  sampleScale: 'log',
+  realistic: TWO_FIGURES,
+} as const;
+export const X_C = defineVariable('XC', 'X_C', OHM, { domain: reactanceDomain });
+export const X_L = defineVariable('XL', 'X_L', OHM, { domain: reactanceDomain });
+
+export const TAU = defineVariable('tau', '\\tau', SECOND, { domain: timeDomain });
+export const CORNER = defineVariable('fc', 'f_c', HERTZ, { domain: frequencyDomain });
+
+// The step response. `t` is free: battery runtime is `runtime`, written t only on the page.
+export const TIME = defineVariable('t', 't', SECOND, { domain: timeDomain });
+export const V_INITIAL = defineVariable('V0', 'V_0', VOLT, { domain: signedVoltage });
+export const V_FINAL = defineVariable('Vinf', 'V_{\\infty}', VOLT, { domain: signedVoltage });
+export const V_AT_T = defineVariable('Vt', 'v_C(t)', VOLT, {
+  domain: { min: quantity(-48, VOLT), max: quantity(48, VOLT) },
+});
+const signedCurrentDomain = {
+  min: quantity(-2, AMPERE),
+  max: quantity(2, AMPERE),
+  sampleScale: 'linear',
+  realistic: choices([0, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1], AMPERE),
+} as const;
+export const I_INITIAL = defineVariable('I0', 'I_0', AMPERE, { domain: signedCurrentDomain });
+export const I_FINAL = defineVariable('Iinf', 'I_{\\infty}', AMPERE, {
+  domain: signedCurrentDomain,
+});
+export const I_AT_T = defineVariable('It', 'i_L(t)', AMPERE, {
+  domain: { min: quantity(-2, AMPERE), max: quantity(2, AMPERE) },
+});
+
+// --- First-order filters -------------------------------------------------------------------
+/** |H|, an amplitude ratio. The Bode plot shows it in dB; the relation keeps the ratio. */
+export const GAIN = defineVariable('gain', '|H|', RATIO, {
+  domain: { min: quantity(0, RATIO), max: quantity(1, RATIO) },
+});
+export const PHASE = defineVariable('phase', '\\varphi', DEGREE, {
+  domain: {
+    min: quantity(-90, DEGREE),
+    max: quantity(90, DEGREE),
+    // A relative tolerance has nothing to hold on to at 0°, the phase of a filter far into its
+    // pass band. Half a degree is what anyone reads off a Bode plot.
+    tolerance: quantity(0.5, DEGREE),
+  },
+});
+
+// --- Waveforms -----------------------------------------------------------------------------
+/** Mains peaks at 325 V, so the waveform range is wider than a bench rail. */
+const amplitudeDomain = {
+  min: quantity(0.01, VOLT),
+  max: quantity(400, VOLT),
+  sampleScale: 'log',
+  realistic: TWO_FIGURES,
+} as const;
+export const V_PEAK = defineVariable('Vp', 'V_p', VOLT, { domain: amplitudeDomain });
+export const V_PEAK_TO_PEAK = defineVariable('Vpp', 'V_{pp}', VOLT, {
+  domain: { ...amplitudeDomain, max: quantity(800, VOLT) },
+});
+export const V_RMS = defineVariable('Vrms', 'V_{rms}', VOLT, { domain: amplitudeDomain });
+/** "Average" here is the rectified average — a symmetric wave's plain mean is zero. */
+export const V_AVERAGE = defineVariable('Vavg', 'V_{avg}', VOLT, { domain: amplitudeDomain });
+
+// --- Thévenin and Norton -------------------------------------------------------------------
+/** The resistor between a divider's tap and the terminals. */
+export const R3 = defineVariable('R3', 'R_3', OHM, {
+  isComponentValue: true,
+  domain: resistanceDomain,
+});
+export const V_THEVENIN = defineVariable('Vth', 'V_{th}', VOLT, { domain: signedVoltage });
+export const R_THEVENIN = defineVariable('Rth', 'R_{th}', OHM, { domain: resistanceDomain });
+export const I_NORTON = defineVariable('IN', 'I_N', AMPERE, {
+  domain: { min: quantity(-2, AMPERE), max: quantity(2, AMPERE) },
+});
+export const P_MAX = defineVariable('Pmax', 'P_{max}', WATT, {
+  domain: { min: quantity(1e-6, WATT), max: quantity(100, WATT) },
+});
+
+/*
+ * Millman's two sources. `R1` and `R2` are the same ids, with the same symbols, as the
+ * divider's — the textbook writes R₁ and R₂ for both — but here they are each source's own
+ * resistance, so they carry their own label. A variable's id fixes its dimension everywhere;
+ * its label belongs to the relation that uses it.
+ */
+const SOURCES = choices([-12, -5, 3.3, 5, 9, 12, 15, 24], VOLT);
+export const V_SOURCE_1 = defineVariable('V1', 'V_1', VOLT, {
+  domain: { ...signedVoltage, realistic: SOURCES },
+});
+export const V_SOURCE_2 = defineVariable('V2', 'V_2', VOLT, {
+  domain: { ...signedVoltage, realistic: SOURCES },
+});
+export const R1_SOURCE = defineVariable('R1', 'R_1', OHM, {
+  labelKey: 'variable.R1.source',
+  isComponentValue: true,
+  domain: resistanceDomain,
+});
+export const R2_SOURCE = defineVariable('R2', 'R_2', OHM, {
+  labelKey: 'variable.R2.source',
+  isComponentValue: true,
+  domain: resistanceDomain,
+});
+export const R3_SHARED = defineVariable('R3', 'R_3', OHM, {
+  labelKey: 'variable.R3.shared',
+  isComponentValue: true,
+  domain: resistanceDomain,
+});
+
+/*
+ * The load on a Thévenin equivalent is Ohm's law's `V`, `I`, `R` and `P` — the same ids, so the
+ * load's voltage and power come from `ohmsLaw` rather than from a second copy of it — written
+ * with the subscript a textbook gives a load (ADR 0021).
+ */
+export const R_LOAD_OHM = defineVariable('R', 'R_L', OHM, {
+  labelKey: 'variable.R.load',
+  isComponentValue: true,
+  domain: resistanceDomain,
+});
+export const I_LOAD_OHM = defineVariable('I', 'I_L', AMPERE, {
+  labelKey: 'variable.I.load',
+  domain: { min: quantity(-2, AMPERE), max: quantity(2, AMPERE) },
+});
+export const V_LOAD_OHM = defineVariable('V', 'V_L', VOLT, {
+  labelKey: 'variable.V.load',
+  domain: { min: quantity(-48, VOLT), max: quantity(48, VOLT) },
+});
+export const P_LOAD_OHM = defineVariable('P', 'P_L', WATT, {
+  labelKey: 'variable.P.load',
+  domain: { min: quantity(0, WATT), max: quantity(100, WATT) },
+});
+
+// --- Star and delta ------------------------------------------------------------------------
+export const R_STAR_A = defineVariable('Ra', 'R_a', OHM, {
+  isComponentValue: true,
+  domain: resistanceDomain,
+});
+export const R_STAR_B = defineVariable('Rb', 'R_b', OHM, {
+  isComponentValue: true,
+  domain: resistanceDomain,
+});
+export const R_STAR_C = defineVariable('Rc', 'R_c', OHM, {
+  isComponentValue: true,
+  domain: resistanceDomain,
+});
+export const R_DELTA_AB = defineVariable('Rab', 'R_{ab}', OHM, {
+  isComponentValue: true,
+  domain: resistanceDomain,
+});
+export const R_DELTA_BC = defineVariable('Rbc', 'R_{bc}', OHM, {
+  isComponentValue: true,
+  domain: resistanceDomain,
+});
+export const R_DELTA_CA = defineVariable('Rca', 'R_{ca}', OHM, {
+  isComponentValue: true,
+  domain: resistanceDomain,
+});
+
+// --- 555 timer -----------------------------------------------------------------------------
+/** R_A and R_B, as the TI datasheet names them. R_A also sets the monostable's pulse. */
+export const R_A = defineVariable('RA', 'R_A', OHM, {
+  isComponentValue: true,
+  domain: resistanceDomain,
+});
+export const R_B = defineVariable('RB', 'R_B', OHM, {
+  isComponentValue: true,
+  domain: resistanceDomain,
+});
+export const T_HIGH = defineVariable('tH', 't_H', SECOND, { domain: timeDomain });
+export const T_LOW = defineVariable('tL', 't_L', SECOND, { domain: timeDomain });
+export const T_PULSE = defineVariable('tw', 't_w', SECOND, { domain: timeDomain });
+export const DUTY = defineVariable('duty', 'D', PERCENT, {
+  domain: { min: quantity(0, PERCENT), max: quantity(100, PERCENT) },
+});
+
+// --- Zener shunt regulator -----------------------------------------------------------------
+/*
+ * Drawn from two lists that never cross, so a practice regulator's worst-case input is never
+ * above its best case: an unregulated 9–12 V wall adapter, a 12 V battery that charges to 13.8 V.
+ */
+export const V_IN_MIN = defineVariable('VinMin', 'V_{in(min)}', VOLT, {
+  domain: { ...voltageDomain, realistic: choices([9, 10, 12], VOLT) },
+});
+export const V_IN_MAX = defineVariable('VinMax', 'V_{in(max)}', VOLT, {
+  domain: { ...voltageDomain, realistic: choices([12, 13.8, 15], VOLT) },
+});
+export const V_ZENER = defineVariable('Vz', 'V_Z', VOLT, {
+  domain: {
+    min: quantity(2.4, VOLT),
+    max: quantity(47, VOLT),
+    // The E24-ish voltages BZX55 and 1N47xx zeners are sold at.
+    realistic: choices([3.3, 4.7, 5.1, 5.6, 6.2, 6.8, 9.1, 12], VOLT),
+  },
+});
+const zenerCurrentDomain = {
+  min: quantity(0, AMPERE),
+  max: quantity(1, AMPERE),
+  sampleScale: 'linear',
+  realistic: TWO_FIGURES,
+} as const;
+export const I_ZENER_MIN = defineVariable('IzMin', 'I_{Z(min)}', AMPERE, {
+  domain: { ...zenerCurrentDomain, realistic: choices([0.001, 0.002, 0.005, 0.01], AMPERE) },
+});
+export const I_ZENER_MAX = defineVariable('IzMax', 'I_{Z(max)}', AMPERE, {
+  domain: zenerCurrentDomain,
+});
+export const I_LOAD_MAX = defineVariable('ILmax', 'I_{L(max)}', AMPERE, {
+  domain: {
+    ...zenerCurrentDomain,
+    realistic: choices([0.005, 0.01, 0.02, 0.05, 0.1], AMPERE),
+  },
+});
+export const I_LOAD_MIN = defineVariable('ILmin', 'I_{L(min)}', AMPERE, {
+  domain: { ...zenerCurrentDomain, realistic: choices([0, 0.001, 0.002, 0.005], AMPERE) },
+});
+export const P_ZENER = defineVariable('Pz', 'P_Z', WATT, {
+  domain: { min: quantity(0, WATT), max: quantity(10, WATT) },
+});
+/** The zener's own rating, read by `zenerPowerRule`. Never solved for. */
+export const P_ZENER_RATED = defineVariable('PzRated', 'P_{Z(rated)}', WATT, {
+  domain: {
+    min: quantity(0.2, WATT),
+    max: quantity(5, WATT),
+    askable: false,
+    realistic: choices([0.4, 0.5, 1, 1.3, 5], WATT),
+  },
 });
