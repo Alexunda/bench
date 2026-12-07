@@ -85,5 +85,13 @@ export default tseslint.config(
     },
   },
 
+  {
+    // Copied into dist/sw.js at build time; it runs as a service worker, not in a page.
+    files: ['apps/web/build/sw-template.js'],
+    languageOptions: {
+      globals: globals.serviceworker,
+    },
+  },
+
   prettier,
 );

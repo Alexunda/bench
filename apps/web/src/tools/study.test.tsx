@@ -7,7 +7,7 @@ import { Rail } from '../components/Rail.js';
 import { renderWithLocale } from '../test-support/render.js';
 import { summarise, usePracticeLog } from '../state/practice-log.js';
 import { usePreferences } from '../state/preferences.js';
-import { toolById } from './registry.js';
+import { toolById } from '../test-support/tools.js';
 import { ToolPage } from './ToolPage.js';
 
 /**

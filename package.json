@@ -18,7 +18,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check:core-purity": "node scripts/check-core-purity.mjs",
-    "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm check:core-purity"
+    "check:budget": "node scripts/check-budget.mjs",
+    "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm check:core-purity && pnpm check:budget"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

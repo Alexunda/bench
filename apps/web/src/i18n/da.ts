@@ -24,6 +24,69 @@ export const da: Dictionary = {
   'ui.clear': 'Ryd',
   'ui.copyLink': 'Kopiér link',
   'ui.copied': 'Link kopieret',
+  'ui.skipToContent': 'Spring til værktøjet',
+  'ui.listSeparator': ', ',
+
+  // --- indlæsning, fejl og ukendt værktøj ---------------------------------------------------
+  'ui.state.loading': 'Åbner værktøjet …',
+  'ui.state.loadFailed.title': 'Værktøjet blev ikke hentet',
+  'ui.state.loadFailed.body':
+    'Bench kunne ikke hente det. Enten røg forbindelsen, før Bench havde gemt sig til brug uden net, eller også har en nyere version afløst denne. Prøv igen, eller genindlæs Bench.',
+  'ui.state.crashed.title': 'Værktøjet løb ind i en fejl',
+  'ui.state.crashed.body':
+    'Noget i værdierne fik det til at fejle. De står stadig i linket, så intet er tabt. Prøv igen, eller start forfra med eksemplet.',
+  'ui.state.retry': 'Prøv igen',
+  'ui.state.reload': 'Genindlæs Bench',
+  'ui.state.detail': 'Tekniske detaljer',
+  'ui.state.notFound.title': 'Tjek linket',
+  'ui.state.notFound.body':
+    'Det kan være stavet forkert, eller værktøjet kan have skiftet navn, siden linket blev delt. Søg efter værktøjet, eller start fra det første.',
+  'ui.state.notFound.first': 'Åbn {title}',
+
+  // --- tastaturgenveje --------------------------------------------------------------------
+  'ui.keys.title': 'Tastaturgenveje',
+  'ui.keys.typing':
+    'Genveje på én tast holder pause, mens du skriver i et felt; Esc og søgning virker altid.',
+  'ui.keys.group.app': 'Overalt',
+  'ui.keys.group.tool': 'Værktøjer',
+  'ui.keys.group.sim': 'Simulatorer',
+  'ui.keys.help': 'Vis denne liste',
+  'ui.keys.search': 'Søg værktøj',
+  'ui.keys.search.slash': 'Søg værktøj (én tast)',
+  'ui.keys.close': 'Luk en dialog',
+  'ui.keys.tool.previous': 'Forrige værktøj',
+  'ui.keys.tool.next': 'Næste værktøj',
+  'ui.keys.steps': 'Vis eller skjul en udlednings mellemregninger',
+  'ui.keys.theme': 'Skift tema: system, mørkt, lyst',
+  'ui.keys.language': 'Skift sprog',
+  'ui.keys.sim.run': 'Kør eller pause',
+  'ui.keys.sim.step': 'Gå et skridt frem, mens den holder pause',
+
+  // --- rundvisning første gang ------------------------------------------------------------
+  'ui.tour.label': 'Introduktion til Bench',
+  'ui.tour.progress': '{step} af {total}',
+  'ui.tour.skip': 'Spring over',
+  'ui.tour.back': 'Tilbage',
+  'ui.tour.next': 'Næste',
+  'ui.tour.done': 'Kom i gang',
+  'ui.tour.again': 'Tag rundvisningen igen',
+  'ui.tour.welcome.title': 'Velkommen til Bench',
+  'ui.tour.welcome.body':
+    'Regnemaskiner, simulatorer og formelsamlingen til 34600 og 02138 samlet ét sted. Når Bench først er indlæst, virker det også uden net.',
+  'ui.tour.solve.title': 'Udfyld det, du kender',
+  'ui.tour.solve.body':
+    'Alle regnemaskiner regner begge veje: Skriv to vilkårlige værdier, så finder Bench resten. Skriv værdier, som du ville på papir — 4k7, 220n, 3,3 V — og en komponentværdi kommer med den nærmeste standardværdi.',
+  'ui.tour.working.title': 'Se, hvordan det regnes ud',
+  'ui.tour.working.body':
+    'Under hvert resultat står formlen, den samme formel med dine tal sat ind og svaret. Vis mellemregningerne (eller S) viser, hvordan formlen blev omskrevet. En advarsel i orange eller rødt betyder, at en komponent er tæt på eller over sin grænse.',
+  'ui.tour.find.title': 'Find rundt',
+  'ui.tour.find.body':
+    '{mod}K eller / søger i alle værktøjer, P og N går til forrige og næste, og ? viser alle genveje. Kursusmenuen øverst afgrænser det hele til 34600 eller 02138.',
+
+  // --- uden net og opdateringer -------------------------------------------------------------
+  'ui.pwa.offlineReady': 'Bench er gemt på enheden og virker nu også uden net.',
+  'ui.pwa.updateReady': 'En ny version af Bench er klar.',
+  'ui.pwa.reload': 'Genindlæs',
   'ui.conflict':
     'Du har indtastet {id} som {given}, men de øvrige værdier giver {derived} — en forskel på {errorPercent}%.',
   'ui.eseries.exact': '{series} · {value} præcist',
@@ -258,6 +321,7 @@ export const da: Dictionary = {
   'sim.channel.current': 'Strøm',
   'ui.sim.scopeLabel': 'Oscilloskopkurve',
   'ui.sim.logicLabel': 'Logisk tidsdiagram',
+  'ui.sim.logicLabelWith': 'Logisk tidsdiagram for {channels}',
   'ui.sim.logic': 'Logikanalysator',
   'ui.sim.multimeter': 'Multimeter',
   'ui.sim.generator': 'Generator',

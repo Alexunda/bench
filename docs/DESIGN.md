@@ -218,6 +218,34 @@ Phase 7b added the 02138 tools. They follow the same split between chrome and da
   circuit. A channel says `trace: 'reference'` to be drawn this way (ADR 0022). The rows are
   labelled in text as well, as every trace is.
 
+## Dialogs, states and the icon
+
+Phase 8 added the surfaces around the tools. They use the same tokens and no new ones.
+
+- **A dialog is a panel on a dimmed ground**: `panel` on `ground` at 80%, a `line` border, no
+  shadow and no animation. The search, the `?` shortcut list and the first-run tour are the same
+  component, so they open, trap focus and close the same way.
+- **A state is a panel with a caution rule on its left edge** and the `△` mark — the warning
+  vocabulary, because a tool that did not load is a limit reached, not decoration. It always
+  keeps the tool's heading above it, so it is clear which tool it is about, and it always offers
+  one useful action: try again, reload, load the worked example, or search.
+- **Loading is a sentence, not a spinner.** The heading is already there from the index; the
+  line under it says the tool is opening. The only motion stays the live rule.
+- **The corner notice** (saved for offline, a new version ready) is a panel with a `signal` rule
+  — information, not a warning — and it never acts on its own.
+- **The tour is four cards**, not a spotlight: the rail it would point at does not exist at phone
+  width. Its primary button carries the `signal` border, as the active choice does elsewhere.
+- **Key caps** are `kbd` in mono on `inset` with a `line` border; the modifier prints as ⌘ on a
+  Mac and Ctrl elsewhere.
+- **The app icon is a slashed zero over a rule**, in `signal` on graphite: the readout's own
+  numeral, and its mark for "Bench derived this". `scripts/make-icons.mjs` draws it, as SVG and
+  as every PNG installability needs, from one geometry.
+
+Contrast is now a test (`styles/contrast.test.ts`) against `tokens.css` itself: every text
+token on every ground clears 4.5:1 and every trace 3:1, in both themes. `line` does not, and is
+not meant to: it is an engraved hairline, and no state is told by a line alone. A field is told
+by its `inset` well and its label.
+
 ## Motion and access
 
 - The **only** motion in the calculators is a 150 ms fade on the live rule when a derived value
@@ -228,8 +256,10 @@ Phase 7b added the 02138 tools. They follow the same split between chrome and da
 - Focus is a 2 px signal ring at 2 px offset, on every interactive element, never removed.
 - Severity is never colour alone: each warning carries a mark (`›` `△` `▲`) and a sentence,
   so the three states survive a colour-vision difference and a black-and-white print.
-- The whole app is operable from the keyboard. ⌘K opens search from anywhere; the palette
-  takes arrow keys and Enter; Escape closes it.
+- The whole app is operable from the keyboard. Every shortcut is listed on the `?` overlay,
+  printed from the same table the key handler reads (ADR 0025); a skip button jumps to the tool.
+- A readout is read aloud as one value — `24.0 Ω derived` — not as its slots, and formulas carry
+  MathML for screen readers.
 
 ## Themes
 

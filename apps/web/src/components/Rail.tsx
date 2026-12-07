@@ -1,7 +1,7 @@
 import { useLocale } from '../i18n/locale.js';
 import { buildHash } from '../routing/hash.js';
 import { usePreferences } from '../state/preferences.js';
-import { populatedCategories, toolsForCourse } from '../tools/registry.js';
+import { loadTool, populatedCategories, toolsForCourse } from '../tools/registry.js';
 
 /**
  * Navigation, generated from the registry. Adding a tool file makes it appear here with no
@@ -39,6 +39,10 @@ export function Rail({
                       href={buildHash({ toolId: tool.id, params: {} })}
                       aria-current={active ? 'page' : undefined}
                       onClick={onNavigate}
+                      // Fetch the tool while the pointer is on its way; it is usually there
+                      // before the click lands. A failed prefetch is retried on the click.
+                      onPointerEnter={() => void loadTool(tool).catch(() => undefined)}
+                      onFocus={() => void loadTool(tool).catch(() => undefined)}
                       className={`block border-l-2 py-1 pl-3 text-sm ${
                         active
                           ? 'border-signal text-ink'

@@ -146,6 +146,19 @@ export interface ToolManifest {
   }) => string | undefined;
 }
 
+/**
+ * What the app knows about a tool before opening it: enough to list it in the rail and find it
+ * with ⌘K. Read from the tool file at build time, without running it, so these fields are
+ * written out as literals in every manifest (ADR 0023). The rest of the tool loads on demand.
+ */
+export interface ToolIndexEntry extends Pick<
+  ToolManifest,
+  'id' | 'title' | 'blurb' | 'category' | 'courses' | 'keywords'
+> {
+  /** The tool's file, as the registry's lazy glob names it: `./ohms-law.tool.ts`. */
+  readonly file: string;
+}
+
 /** A list variable's values travel through the URL joined by this, not by a comma —
  *  a comma is a decimal separator on a Danish keyboard. */
 export const LIST_SEPARATOR = '|';

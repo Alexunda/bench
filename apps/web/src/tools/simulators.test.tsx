@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { parseHash } from '../routing/hash.js';
 import { renderWithLocale } from '../test-support/render.js';
-import { toolById } from './registry.js';
+import { toolById } from '../test-support/tools.js';
 import { ToolPage } from './ToolPage.js';
 
 /**
@@ -93,7 +93,11 @@ describe('GPIO blink', () => {
 
   it('warns with the calculator’s own rule when the LED is overdriven', () => {
     show('gpio-blink', { ifmax: '5m' });
-    expect(screen.getByText(/10.0 mA/)).toBeDefined();
+    // The readout says it to a screen reader as well; the warning is the one on screen.
+    const visible = screen
+      .getAllByText(/10.0 mA/)
+      .filter((element) => !element.classList.contains('sr-only'));
+    expect(visible).toHaveLength(1);
   });
 
   it('keeps running on the worked example when a delay is zero, and says so', () => {

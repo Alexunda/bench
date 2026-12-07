@@ -1,6 +1,7 @@
 import { formatQuantityText, quantity, RATIO, SECOND } from '@bench/core';
 
 import { useLocale } from '../i18n/locale.js';
+import { useShortcut } from '../keyboard/shortcuts.js';
 import type { SimulationHandle } from '../sim/useSimulation.js';
 
 /**
@@ -40,6 +41,10 @@ export function Transport({
     simulation;
   // Only worth saying when it is noticeably short of what was asked for.
   const slowed = playing && effectiveSpeed !== undefined && effectiveSpeed < speed * 0.9;
+
+  // Space and . work from anywhere on the page, as they would on an instrument's front panel.
+  useShortcut('sim.run', () => setPlaying(!playing));
+  useShortcut('sim.step', () => stepBy(STEP_BURST), !playing);
 
   const button =
     'rounded-sm border border-line px-3 py-1.5 text-sm text-ink hover:border-signal focus-visible:border-signal disabled:text-dim disabled:hover:border-line';

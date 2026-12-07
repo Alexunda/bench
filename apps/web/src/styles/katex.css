@@ -1,0 +1,8 @@
+/*
+ * Loaded with KaTeX, after its own stylesheet, so these win without needing more specificity.
+ * KaTeX inherits the panel's colour rather than shipping its own.
+ */
+.katex {
+  color: inherit;
+  font-size: 1.05em;
+}

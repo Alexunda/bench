@@ -1,5 +1,5 @@
 import { formatQuantityText, fromBaseValue, type SignalBuffer } from '@bench/core';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { useLocale } from '../i18n/locale.js';
 import { acquire, type AcquisitionStatus, type Frame, triggerMidpoint } from '../sim/acquire.js';
@@ -240,6 +240,7 @@ export function Scope({
     return middle === undefined ? undefined : serialiseInUnit(middle, spec.unit);
   };
 
+  const hintId = useId();
   const small = 'rounded-sm border border-line px-2 py-1 text-xs text-ink hover:border-signal';
 
   const cursorText = reading
@@ -269,6 +270,7 @@ export function Scope({
         role="slider"
         tabIndex={0}
         aria-label={t('ui.sim.scopeLabel')}
+        aria-describedby={hintId}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={valueNow}
@@ -277,6 +279,11 @@ export function Scope({
         className="w-full touch-none rounded-sm border border-line bg-inset focus-visible:border-signal"
         {...handlers}
       />
+
+      {/* How to use the face, for a screen reader: the visible hint goes once a cursor is set. */}
+      <span id={hintId} className="sr-only">
+        {t('ui.scope.cursorHint')}
+      </span>
 
       <figcaption className="flex flex-col gap-2 font-mono text-[0.6875rem] text-dim">
         <span className="flex flex-wrap items-center gap-x-4 gap-y-2">

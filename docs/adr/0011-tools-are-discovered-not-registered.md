@@ -1,6 +1,6 @@
 # ADR 0011 — Tools are discovered from disk, and routing is a hash
 
-**Status:** accepted
+**Status:** accepted; the eager glob is amended by ADR 0023 (tools load when opened)
 **Date:** 2026-08-29
 
 ## Context

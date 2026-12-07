@@ -4,9 +4,29 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Bench</title>
+    <meta
+      name="description"
+      content="Regnemaskiner, simulatorer og formler til 34600 og 02138 — også uden net."
+    />
+    <meta name="theme-color" content="#12181D" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#F2F4F6" media="(prefers-color-scheme: light)" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
   </head>
   <body>
     <div id="root"></div>
+    <!--
+      Shown only if the app cannot start: no script, or the language file could not be fetched.
+      Both languages, because there is no dictionary to choose one from.
+    -->
+    <noscript>
+      <p>Bench kræver JavaScript. · Bench needs JavaScript.</p>
+    </noscript>
+    <div id="boot-error" hidden>
+      <p>Bench kunne ikke starte. Tjek forbindelsen, og genindlæs siden.</p>
+      <p>Bench could not start. Check the connection and reload the page.</p>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

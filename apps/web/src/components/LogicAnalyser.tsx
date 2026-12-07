@@ -1,5 +1,5 @@
 import { formatQuantityText, type SignalBuffer } from '@bench/core';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { useLocale } from '../i18n/locale.js';
 import { acquire, type AcquisitionStatus, type Frame } from '../sim/acquire.js';
@@ -67,6 +67,12 @@ export function LogicAnalyser({
   drawState.current = { palette, settings, buffer, logic, cursor, standalone, dt };
 
   const height = Math.max(ROW_HEIGHT, logic.length * (ROW_HEIGHT + ROW_GAP));
+  const hintId = useId();
+  // Read out as one list by a screen reader, in the order the rows are drawn.
+  const channelNames = logic
+    .map((channel) => buffer.channels[channel])
+    .flatMap((spec) => (spec ? [t(spec.labelKey)] : []))
+    .join(t('ui.listSeparator'));
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -229,6 +235,7 @@ export function LogicAnalyser({
             role="slider"
             tabIndex={0}
             aria-label={t('ui.sim.logicLabel')}
+            aria-describedby={hintId}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={valueNow}
@@ -241,12 +248,17 @@ export function LogicAnalyser({
           <canvas
             ref={canvasRef}
             role="img"
-            aria-label={t('ui.sim.logicLabel')}
+            aria-label={t('ui.sim.logicLabelWith', { channels: channelNames })}
             style={{ height }}
             className="min-w-0 flex-1 rounded-sm border border-line bg-inset"
           />
         )}
       </div>
+      {standalone && (
+        <span id={hintId} className="sr-only">
+          {t('ui.scope.cursorHint')}
+        </span>
+      )}
       {standalone && (
         <p className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[0.6875rem] text-dim">
           {reading ? (

@@ -46,7 +46,7 @@ A fast, offline-capable web app that is part calculator suite, part interactive 
 - KaTeX for formula rendering
 - Canvas (not SVG) for the oscilloscope and any signal that redraws per frame; SVG is fine for static diagrams
 - Zustand for app state, URL hash for shareable tool state, localStorage for preferences
-- `vite-plugin-pwa` for offline
+- A service worker for offline (Phase 8 hand-wrote it rather than add `vite-plugin-pwa`; ADR 0024)
 - GitHub Actions: lint, typecheck, test, build on every push
 
 Do not add a dependency without asking me first. Justify it in one line.
@@ -335,6 +335,17 @@ What 7b settled:
 - Real empty states, error states and a first-run tour
 - Performance budget: initial load under 200 kB gzipped, simulators holding 60 fps
 - Deploy to GitHub Pages or Vercel with CI
+
+**Core polish: done** (ADRs 0023–0025). What Phase 8 settled, recorded because the list above did not:
+
+- **"Initial load" means the first screen**: the entry chunk, what it imports statically, and its CSS — 107.3 kB gzipped, from 283.4 kB. KaTeX, the opened tool and the one dictionary in use arrive just after and are reported beside it. `pnpm check:budget` enforces the 200 kB in `pnpm verify` and CI (ADR 0023).
+- **Tools load when opened**, and adding one is still one file: the rail and ⌘K read an index taken from each tool file at build time, so a manifest's `id`, `title`, `blurb`, `category`, `courses` and `keywords` are written as literals. ADR 0011's eager glob is amended, not its one-file rule.
+- **KaTeX and the dictionaries load on demand**, one dictionary at a time; formulas carry MathML for screen readers.
+- **Offline is a hand-written service worker, not `vite-plugin-pwa`** — one HTML file, content-hashed assets and no runtime caching made Workbox more than the job needed, and it would have been a new dependency (ADR 0024). A new build waits for the person to choose Reload.
+- **Deployed to GitHub Pages** by a job in `ci.yml` after the whole gate passes, from a public repository.
+- **Shortcuts are one table** that both the key handler and the `?` overlay read; P and N step through tools because `[` and `]` need Option or AltGr on a Danish keyboard (ADR 0025).
+- **The first-run tour is four cards**, shown once and remembered as a preference, reopenable from `?`.
+- **States**: a tool that fails to load or throws shows its heading, what happened and the one useful button; a link to a tool that does not exist says so instead of opening another one.
 
 **Optional, in this order**
 

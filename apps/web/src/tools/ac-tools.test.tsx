@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ESeriesChip } from '../components/ESeriesChip.js';
 import { renderWithLocale } from '../test-support/render.js';
 import { exampleFor, activeFace, facesOf, switchVariant } from './faces.js';
-import { toolById } from './registry.js';
+import { toolById } from '../test-support/tools.js';
 import { ToolPage } from './ToolPage.js';
 import type { ToolVariant } from './types.js';
 

@@ -53,10 +53,13 @@ interface PreferencesState {
   readonly course: CourseFilter;
   /** Expands every derivation into the steps that got there. */
   readonly showSteps: boolean;
+  /** The first-run tour has been seen or skipped. Reopened from the `?` overlay, not reset. */
+  readonly tourSeen: boolean;
   readonly setTheme: (theme: ThemeChoice) => void;
   readonly setLocale: (locale: Locale) => void;
   readonly setCourse: (course: CourseFilter) => void;
   readonly setShowSteps: (showSteps: boolean) => void;
+  readonly setTourSeen: (tourSeen: boolean) => void;
 }
 
 export const usePreferences = create<PreferencesState>()(
@@ -67,10 +70,12 @@ export const usePreferences = create<PreferencesState>()(
       locale: 'da',
       course: 'all',
       showSteps: false,
+      tourSeen: false,
       setTheme: (theme) => set({ theme }),
       setLocale: (locale) => set({ locale }),
       setCourse: (course) => set({ course }),
       setShowSteps: (showSteps) => set({ showSteps }),
+      setTourSeen: (tourSeen) => set({ tourSeen }),
     }),
     { name: 'bench.preferences', storage: createJSONStorage(resolveStorage) },
   ),

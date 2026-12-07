@@ -1,17 +1,26 @@
 name: CI
 
+# Every push and pull request runs the whole gate. A push to main that passes it is also
+# published to GitHub Pages: the built site is the artifact the gate already produced, so what
+# is deployed is exactly what was tested (ADR 0024).
+
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer push to a pull request makes the older run moot; on main, let a deploy finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
-    name: lint · typecheck · test · build
+    name: lint · typecheck · test · build · budget
     runs-on: ubuntu-latest
 
     steps:
@@ -49,3 +58,32 @@ jobs:
             if (CORE_PACKAGE !== '@bench/core') { process.exit(1); }
             console.log('core imported from plain Node:', CORE_PACKAGE);
           "
+
+      - name: Performance budget (first screen under 200 kB gzipped)
+        run: pnpm check:budget
+
+      - name: Upload the site for Pages
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/web/dist
+
+  deploy:
+    name: deploy to GitHub Pages
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

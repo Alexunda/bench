@@ -1,4 +1,4 @@
-import { formatQuantity, type Quantity } from '@bench/core';
+import { formatQuantity, formatQuantityText, type Quantity } from '@bench/core';
 
 import { Math } from './Math.js';
 
@@ -78,13 +78,24 @@ export function Readout({
       <span className="self-center font-sans text-sm text-dim">
         <Math latex={latexSymbol} />
       </span>
-      <span className={`${digitClass} text-right`}>{integer}</span>
-      <span className={`${digitClass} text-left`}>{fraction}</span>
-      <span className={`${digitClass} text-left text-[0.8em] text-dim`}>
+      {/* Read as one value, not as three fragments: the slots below exist for the eye. The tag
+          is in here too, because the visible one is hidden at phone width. */}
+      <span className="sr-only">
+        {quantity ? formatQuantityText(quantity) : '—'}
+        {tagLabel !== undefined ? ` ${tagLabel}` : ''}
+      </span>
+      <span aria-hidden="true" className={`${digitClass} text-right`}>
+        {integer}
+      </span>
+      <span aria-hidden="true" className={`${digitClass} text-left`}>
+        {fraction}
+      </span>
+      <span aria-hidden="true" className={`${digitClass} text-left text-[0.8em] text-dim`}>
         {formatted ? `${formatted.prefix}${formatted.unitSymbol}` : ''}
       </span>
       {tagLabel !== undefined && (
         <span
+          aria-hidden="true"
           className={`hidden self-center pl-3 text-[0.6875rem] uppercase tracking-[0.1em] sm:inline ${
             showRule ? TAG_BY_TONE[tone] : 'text-dim'
           }`}

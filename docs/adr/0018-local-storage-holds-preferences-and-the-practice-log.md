@@ -17,8 +17,10 @@ the brief asks for it explicitly. A log that vanished on reload would answer not
 ## Decision
 
 `localStorage` holds **preferences and the practice log**. Preferences are theme, locale,
-course filter and the step-by-step toggle; the log is a capped list of attempts, each carrying
-the relation, the rearrangement, the target, the seed and whether it was right.
+course filter and the step-by-step toggle — and, since Phase 8, whether the first-run tour has
+been seen (ADR 0025); the log is a capped list of attempts, each carrying the relation, the
+rearrangement, the target, the seed and whether it was right. The service worker's cache
+(ADR 0024) is not `localStorage` and holds only the build's own files.
 
 Both go through the same store pattern as the existing preferences, including the fallback to
 memory when storage is missing or throws — a private window, an embedded webview, a browser

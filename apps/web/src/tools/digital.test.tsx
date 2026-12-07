@@ -5,7 +5,7 @@ import { parseHash } from '../routing/hash.js';
 import { renderWithLocale } from '../test-support/render.js';
 import { presetGroups } from './faces.js';
 import { LOGIC_FAMILIES, LOGIC_FAMILY_PRESETS } from './presets/logic-families.js';
-import { toolById } from './registry.js';
+import { toolById } from '../test-support/tools.js';
 import { ToolPage } from './ToolPage.js';
 
 /**

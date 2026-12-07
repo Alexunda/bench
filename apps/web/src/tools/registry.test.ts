@@ -1,9 +1,12 @@
 import { ALL_RELATIONS } from '@bench/core';
 import { describe, expect, it } from 'vitest';
 
+import { INDEX_FIELDS, readIndexFields } from '../../build/tool-index.js';
 import { LOCALES } from '../i18n/types.js';
+import { ALL_TOOLS, toolById } from '../test-support/tools.js';
 import { facesOf } from './faces.js';
-import { ALL_TOOLS, populatedCategories, toolById } from './registry.js';
+import ohmsLawSource from './ohms-law.tool.ts?raw';
+import { loadTool, populatedCategories, TOOLS, toolEntryById } from './registry.js';
 
 /**
  * The acceptance test for this phase is that adding a tool means adding exactly one file.
@@ -113,5 +116,63 @@ describe('tool registry', () => {
     for (const category of populatedCategories()) {
       expect(ALL_TOOLS.some((tool) => tool.category === category)).toBe(true);
     }
+  });
+});
+
+/**
+ * The rail and ⌘K list tools from an index read out of the files at build time, and the tool
+ * itself loads when opened (ADR 0023). The index is only safe if it says exactly what the
+ * manifests say, so it is checked against every one of them.
+ */
+describe('tool index', () => {
+  it('lists every tool file, in the same order as the manifests', () => {
+    expect(TOOLS.map((entry) => entry.id)).toEqual(ALL_TOOLS.map((tool) => tool.id));
+  });
+
+  it.each(ALL_TOOLS)('$id is indexed with exactly its manifest’s fields', (tool) => {
+    const entry = toolEntryById(tool.id);
+    expect(entry).toBeDefined();
+    for (const field of INDEX_FIELDS) {
+      expect(entry?.[field], `${tool.id}: ${field}`).toEqual(tool[field]);
+    }
+  });
+
+  it.each(TOOLS)('$id loads the manifest its index entry names', async (entry) => {
+    const tool = await loadTool(entry);
+    expect(tool).toBe(toolById(entry.id));
+    // Fetched once: the same promise every time, so a tool's code is requested once.
+    expect(loadTool(entry)).toBe(loadTool(entry));
+  });
+
+  it('reads a manifest written as `satisfies`, `as const` and a split string', () => {
+    const source = `
+      export const tool = {
+        id: 'x', title: { da: 'A', en: 'B' }, blurb: { da: 'one ' + 'two', en: \`three\` },
+        category: 'dc' as const, courses: ['34600'], keywords: { da: ['k'], en: [] },
+        relations: [ohmsLaw],
+      } satisfies ToolManifest;`;
+    expect(readIndexFields(source, 'x.tool.ts')).toEqual({
+      id: 'x',
+      title: { da: 'A', en: 'B' },
+      blurb: { da: 'one two', en: 'three' },
+      category: 'dc',
+      courses: ['34600'],
+      keywords: { da: ['k'], en: [] },
+    });
+  });
+
+  it('stops the build, naming the field, when a listing field is not a literal', () => {
+    const source = `export const tool = { id: 'x', title: TITLE, blurb: {}, category: 'dc',
+      courses: [], keywords: {} };`;
+    expect(() => readIndexFields(source, 'x.tool.ts')).toThrow(/x\.tool\.ts: tool\.title/);
+    expect(() => readIndexFields('export const other = {};', 'y.tool.ts')).toThrow(/y\.tool\.ts/);
+  });
+
+  it('is what the source of a real tool says', () => {
+    expect(readIndexFields(ohmsLawSource, 'ohms-law.tool.ts').id).toBe('ohms-law');
+  });
+
+  it('reports an unknown id as a miss rather than a fallback', () => {
+    expect(toolEntryById('nope')).toBeUndefined();
   });
 });

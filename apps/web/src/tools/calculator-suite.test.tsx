@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { renderWithLocale } from '../test-support/render.js';
-import { toolById } from './registry.js';
+import { toolById } from '../test-support/tools.js';
 import { ToolPage } from './ToolPage.js';
 
 function show(id: string, params: Record<string, string>, locale: 'da' | 'en' = 'en') {

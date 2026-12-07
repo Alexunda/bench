@@ -4,7 +4,6 @@
 @import '@fontsource/ibm-plex-mono/400.css';
 @import '@fontsource/ibm-plex-mono/500.css';
 @import '@fontsource/ibm-plex-mono/600.css';
-@import 'katex/dist/katex.min.css';
 
 @import './tokens.css';
 
@@ -46,11 +45,7 @@
   }
 }
 
-/* KaTeX inherits the panel's colour rather than shipping its own. */
-.katex {
-  color: inherit;
-  font-size: 1.05em;
-}
+/* KaTeX's stylesheet and its overrides load with KaTeX itself: styles/katex.css. */
 
 /*
  * Print: the formula sheet on paper.

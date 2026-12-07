@@ -16,7 +16,7 @@ import { Scope } from '../components/Scope.js';
 import { Transport } from '../components/Transport.js';
 import { renderWithLocale } from '../test-support/render.js';
 import { ToolPage } from '../tools/ToolPage.js';
-import { toolById } from '../tools/registry.js';
+import { toolById } from '../test-support/tools.js';
 import type { ScopeDefaults } from './scope-settings.js';
 import { readScopePalette, TRACE_TOKENS, traceColour, traceCss, useScopePalette } from './theme.js';
 import { useSimulation } from './useSimulation.js';
@@ -196,7 +196,8 @@ describe('Scope', () => {
 describe('LogicAnalyser', () => {
   it('renders a row for each logic channel', () => {
     renderWithLocale(<ScopeHarness logic />);
-    expect(screen.getByRole('img', { name: 'Logic timing diagram' })).toBeDefined();
+    // Named with its rows, so a screen reader hears what the diagram holds.
+    expect(screen.getByRole('img', { name: /^Logic timing diagram of / })).toBeDefined();
     expect(screen.getByText('Comparator')).toBeDefined();
   });
 

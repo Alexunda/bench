@@ -84,14 +84,17 @@ Never install into whatever environment happens to be active.
 | both       | TypeScript 5.9 strict · Vitest · ESLint 9 flat config · Prettier · pnpm 11 workspaces                                                                                      |
 | `apps/web` | Vite 7 · React 19 · Tailwind 4 (`@theme`, tokens as CSS variables) · KaTeX · Zustand · IBM Plex Sans/Mono self-hosted via `@fontsource` · jsdom + `@testing-library/react` |
 
-**Named in the brief but NOT installed yet** — do not assume these exist:
+**Named in the brief but NOT installed** — do not assume these exist:
 
-- `vite-plugin-pwa`. Offline and installability are Phase 8.
+- `vite-plugin-pwa`. Phase 8 hand-wrote the service worker instead (ADR 0024).
+- `@types/node` in `apps/web`. The two Node calls the build plugins make are typed by hand in
+  `apps/web/build/node.d.ts`; delete that file if the package is ever added.
 - Any canvas, animation or state-machine library. Phase 5 wrote its own scope, driver and
   models without one; ask before adding one.
 
 Routing is hand-rolled hash routing, not a router (ADR 0011). Tool state lives in the URL;
-`localStorage` holds only theme and locale.
+`localStorage` holds preferences and the practice log (ADR 0018). The service worker's cache holds
+the build's own files and nothing else (ADR 0024).
 
 **Never add a dependency without asking first.** Justify it in one line.
 
@@ -173,12 +176,13 @@ Electro/                        # folder name kept; packages are scoped @bench/*
 ├── eslint.config.js            # flat config; enforces core purity
 ├── .nvmrc                      # Node LTS pin (24), read by CI
 ├── .claude/launch.json         # dev server config for the preview tooling
-├── scripts/check-core-purity.mjs
+├── scripts/                    # check-core-purity.mjs, check-budget.mjs (the 200 kB gate),
+│                               #   make-icons.mjs (draws the app icon, SVG + PNGs)
 ├── .github/workflows/ci.yml
 ├── docs/
 │   ├── BRIEF.md                # the full spec and phase plan
 │   ├── DESIGN.md               # palette, type, layout + the reasoning for every value
-│   └── adr/                    # 0001–0022
+│   └── adr/                    # 0001–0025
 ├── packages/core/src/          # pure TS, zero runtime dependencies
 │   ├── quantity/               # dimension, units (incl. COUNT, ADR 0022), Quantity,
 │   │                           #   arithmetic, prefixes, parse, format, format-latex
@@ -212,16 +216,28 @@ Electro/                        # folder name kept; packages are scoped @bench/*
 │   │   └── models/             # sine, power-bus, gpio, pwm (ADR 0014), sequential (7b:
 │   │                           #   SR latch, D, T, JK, ripple and synchronous counters)
 │   └── test-support/close.ts   # expectClose — excluded from coverage
+├── apps/web/build/             # Vite plugins, run at build time (ADRs 0023, 0024):
+│                               #   tool-index.ts (virtual:tool-index, read from the tool files
+│                               #   without running them), service-worker.ts + sw-template.js
+│                               #   (dist/sw.js), node.d.ts (two hand-typed Node calls)
+├── apps/web/public/            # manifest.webmanifest, icons/ (from scripts/make-icons.mjs)
 └── apps/web/src/
-    ├── styles/tokens.css       # the real palette, both themes
-    ├── i18n/                   # da.ts, en.ts, types.ts, locale.ts, LocaleProvider.tsx
-    ├── state/                  # preferences.ts (theme, locale, course, step toggle) and
-    │                           #   practice-log.ts (attempts + summarise), ADR 0018
+    ├── main.tsx                # starts the dictionary and the linked tool, then renders
+    ├── App.tsx                 # the route, the overlays, the shell's shortcuts, OpenTool
+    ├── styles/                 # tokens.css (the real palette, both themes), index.css,
+    │                           #   katex.css (loaded with KaTeX), contrast.test.ts
+    ├── i18n/                   # da.ts, en.ts (each its own chunk), types.ts, locale.ts
+    │                           #   (loadDictionary), LocaleProvider.tsx
+    ├── keyboard/shortcuts.ts   # SHORTCUTS, the one table; useShortcut, the one listener
+    ├── pwa/service-worker.ts   # registration and the update notice's state
+    ├── state/                  # preferences.ts (theme, locale, course, step toggle, tourSeen)
+    │                           #   and practice-log.ts (attempts + summarise), ADR 0018
     ├── routing/hash.ts         # hand-rolled; route AND tool state in one URL
     ├── tools/
     │   ├── types.ts            # ToolManifest, ToolVariant, ToolVisualiseProps
     │   ├── faces.ts            # activeFace, facesOf, exampleFor, switchVariant (variants)
-    │   ├── registry.ts         # import.meta.glob over *.tool.ts and *.tool.tsx
+    │   ├── registry.ts         # TOOLS (the index), loadTool (a lazy glob), ADR 0023
+    │   ├── tool-index.d.ts     # the virtual module's type
     │   ├── ToolPage.tsx        # renders ANY manifest, its variants and its picture
     │   ├── presets/led.ts      # LED colours, shared by the calculator and two simulators
     │   ├── presets/logic-families.ts # 74HC/HCT/LS/LVC worst cases, cited TI datasheets
@@ -239,24 +255,35 @@ Electro/                        # folder name kept; packages are scoped @bench/*
     │                           #   Math, Scope, LogicAnalyser, Multimeter, Transport,
     │                           #   CalculatorLink, LedGlyph, EdgeInspector, BusChart,
     │                           #   BlinkProgram, Plot (static charts), Schematic,
-    │                           #   AcquisitionControls (timebase + trigger, scope or analyser)
-    └── test-support/           # render.tsx (renderWithLocale), setup.ts (cleanup)
+    │                           #   AcquisitionControls (timebase + trigger, scope or analyser),
+    │                           #   katex.ts + katex-loader.ts (the lazy KaTeX chunk), Dialog,
+    │                           #   ShortcutsOverlay, Tour, ToolStates (header, loading, failed,
+    │                           #   not found), UpdateChip
+    └── test-support/           # render.tsx (renderWithLocale), setup.ts (cleanup, preloads
+                                #   KaTeX and both dictionaries), tools.ts (ALL_TOOLS, eager —
+                                #   tests only)
 ```
 
 ## Commands
 
-`pnpm verify` runs the whole gate in CI order: lint → typecheck → test → build → core purity.
+`pnpm verify` runs the whole gate in CI order: lint → typecheck → test → build → core purity →
+budget.
 Run it before every commit.
 
-| Command                  | What it does                                                       |
-| ------------------------ | ------------------------------------------------------------------ |
-| `pnpm dev`               | Vite dev server for `apps/web`                                     |
-| `pnpm build`             | Builds every package (core emits `dist/`, web emits a bundle)      |
-| `pnpm test`              | Vitest across every package                                        |
-| `pnpm typecheck`         | `tsc --noEmit` across every package                                |
-| `pnpm lint`              | ESLint across the repo                                             |
-| `pnpm format`            | Prettier write                                                     |
-| `pnpm check:core-purity` | Asserts core has zero runtime dependencies and no platform imports |
+| Command                       | What it does                                                       |
+| ----------------------------- | ------------------------------------------------------------------ |
+| `pnpm dev`                    | Vite dev server for `apps/web`                                     |
+| `pnpm build`                  | Builds every package (core emits `dist/`, web emits a bundle)      |
+| `pnpm test`                   | Vitest across every package                                        |
+| `pnpm typecheck`              | `tsc --noEmit` across every package                                |
+| `pnpm lint`                   | ESLint across the repo                                             |
+| `pnpm format`                 | Prettier write                                                     |
+| `pnpm check:core-purity`      | Asserts core has zero runtime dependencies and no platform imports |
+| `pnpm check:budget`           | After a build: the first screen under 200 kB gzipped, and the rest |
+| `node scripts/make-icons.mjs` | Redraws the app icon (SVG and PNGs) after a geometry change        |
+
+`pnpm --filter @bench/web preview` serves the production build, the only place the service worker
+runs. The preview tooling has no configuration for it yet — see the follow-ups.
 
 ## How core purity is enforced
 
@@ -307,6 +334,11 @@ Two things that would break the one-file rule and must not be done:
 - **Do not add tool strings to the locale files.** Titles and blurbs live on the manifest.
   The dictionaries hold only what _core_ emits: relation names, explanations, warnings,
   variable labels, parse errors.
+
+**Write `id`, `title`, `blurb`, `category`, `courses` and `keywords` out as literals** — strings,
+arrays and objects of strings, no constants. The rail and ⌘K list tools from an index read out of
+the files at build time without running them, and the tool's code loads when it is opened
+(ADR 0023). A field that is not a literal stops the build naming the file and the field.
 
 The dev server resolves the tool glob at startup, so restart it after adding a file.
 
@@ -360,6 +392,13 @@ Accumulated the hard way. Ignoring these produces failures that look like produc
 - **`expectClose` takes a _relative_ tolerance.** Handing it an absolute one — a problem's own
   answer tolerance, say — silently tightens the assertion by orders of magnitude. If the thing
   being checked is "would this be marked correct", call `checkAnswer` instead of re-deriving it.
+- **Tests get every tool from `test-support/tools.ts`** (`ALL_TOOLS`, `toolById`), an eager glob.
+  The app's registry only has the index and `loadTool`. Never import the test list from app code.
+- **KaTeX and both dictionaries are loaded in `setup.ts`** before any test renders, so formulas
+  and either language render synchronously, as they did before Phase 8.
+- **`renderWithLocale` marks the tour as seen**; pass `{ tourSeen: false }` to test it.
+- **A readout is said twice**: once in its visual slots and once whole, in an `sr-only` span, for a
+  screen reader. A regex over a value can therefore match two elements.
 - **A second `renderWithLocale` in one test does not replace the first.** Cleanup runs
   `afterEach`, so both trees are mounted and every query finds two. To test a preference change,
   render once and drive the store inside `act`.
@@ -418,13 +457,26 @@ Accumulated the hard way. Ignoring these produces failures that look like produc
   numbers with a regex, not a string containing the symbol.
 - **`COUNT` is not in `ALL_UNITS`**: its symbol is empty like `RATIO`'s, and that list's symbols
   must be unique. A field reaches it as its `defaultUnit`.
+- **React's `use` with Suspense never re-rendered under Testing Library** when a lazy import
+  resolved outside `act`: the tool stayed on its loading line for ever. `OpenTool` loads in an
+  effect instead, which behaves the same in the browser.
+- **The URL changes before the page does.** `navigate` sets the hash at once and the route state
+  follows on `hashchange`, so a tool finishing its load in between can write its own old URL back.
+  `App.setParams` ignores a write for a tool the address no longer names; a test pins it.
+- **Vitest does not process CSS**, so `tokens.css?raw` comes back empty, and `import.meta.url` is
+  not a file URL under jsdom. Tests read such files by a path relative to the package.
+- **The skip link cannot be `href="#main"`**: the hash is the route, so it would open a tool
+  called "main". It is a button that focuses `main`.
+- **The dev server never registers the service worker**; offline can only be checked against a
+  production build, by loading it, stopping the server and reloading.
 - **`rsync --exclude dist` also drops every package's `dist`** inside `node_modules`. Anchor the
   pattern (`/apps/web/dist`) when copying the repo to build an older commit for comparison.
 
 ## Status
 
-**Phase 7b complete** (2026-12-07) — digital, course 02138. Phase 8 is next.
-Phase 7a complete (2026-10-28); Phase 6 (2026-09-16); Phase 5 (2026-09-15); phases 0-4
+**Phase 8 core polish complete** (2026-12-07) — offline, keyboard, accessibility, states, the
+budget and CI with a Pages deploy job. The optional integrations wait for Alexander's choice.
+Phase 7b complete (2026-12-07); Phase 7a (2026-10-28); Phase 6 (2026-09-16); Phase 5 (2026-09-15); phases 0-4
 (2026-08-28 / 29).
 
 **Exists now:** thirty tools — ten Phase 4 calculators, eight Phase 7a calculators, two Phase 7b
@@ -487,10 +539,37 @@ and a course filter in the header that narrows the rail, ⌘K, the sheet and the
 Every solve, in every tool, now also runs `nonPhysicalResultRule`: a negative resistor, a duty
 cycle a 555 cannot make or a time a curve never reaches is said out loud (ADR 0021).
 
-**3950 tests** — 2835 core, 1115 web. Core coverage 99.6% / 97.5% / 100% against the 95% gate;
-`digital/`, `relations/library/` and the sequential model's lines are at 100%. Bundle **268.1 kB
-gzipped** (the JS; CSS is another 15.3 kB), 68.1 kB _past_ Phase 8's 200 kB budget — see the
-follow-ups. 7b added 29.6 kB of it.
+**4114 tests** — 2835 core, 1279 web. Core coverage 99.6% / 97.5% / 100% against the 95% gate;
+`digital/`, `relations/library/` and the sequential model's lines are at 100%. **First screen
+107.3 kB gzipped** (100.0 kB JS + 7.4 kB CSS) against the 200 kB budget, from 283.4 kB at the end
+of 7b; the landing page with KaTeX, its dictionary and its tool is 214.3 kB (ADR 0023).
+
+**Phase 8's acceptance criteria, as measured:**
+
+- **Budget.** `pnpm check:budget` reads the build manifest: first screen 107.3 kB. Reported
+  beside it: one dictionary 21.0 kB, KaTeX 85.4 kB, Ohm's law 0.5 kB, the heaviest tool (GPIO
+  blink) 21.1 kB. It fails the build above 200 kB, locally and in CI.
+- **60 fps.** Per-frame work on the PWM simulator, timed inside its animation callbacks on the
+  dev build: 0.9 ms median, 4.3 ms p95, 8.1 ms worst — the driver's 8 ms cap. The preview pane was
+  hidden, so this is work per frame, not observed vsync. Simulation code did not change; only
+  where it loads from.
+- **Offline and installable.** A web manifest, icons at 192, 512, maskable and Apple touch, and a
+  service worker that caches the build's ~90 files (1.5 MB) and answers every navigation from
+  cache. Tested by running the real worker against a fake `self`. **Not checked in a browser**:
+  the dev server never registers it, and there is no preview-server configuration yet — see the
+  follow-ups.
+- **Keyboard.** One table, printed by the `?` overlay: ? · ⌘K or / · Esc · P N · S · T · L ·
+  Space · `.` (ADR 0025). Dialogs trap focus and give it back; a skip button jumps to the tool.
+- **Accessibility.** A contrast test over `tokens.css` (every text token on every ground 4.5:1,
+  every trace 3:1, both themes); readouts read as one value with their tag; formulas carry MathML;
+  the scope and analyser describe their cursor keys; a non-standalone analyser names its rows;
+  `<html lang>` follows the language.
+- **States.** Loading (the heading from the index and a line), failed to load (retry, reload),
+  crashed (retry, load the worked example, details), a link to no tool (search, open the first),
+  and a corner notice for "saved for offline" and "new version ready". A four-card first-run tour.
+- **Checked in the browser** on the dev server at 375 px and 1280 px, light and dark: the tour, the
+  `?` overlay, the not-found state, a filter and a simulator; no horizontal scroll, no console
+  errors, Space pauses a simulator.
 
 **Phase 7b's acceptance criteria, as measured:**
 
@@ -548,6 +627,32 @@ follow-ups. 7b added 29.6 kB of it.
   together. (The PWM RC case gained its link in 7a.)
 
 **In progress:** nothing.
+
+### Conventions Phase 8 established
+
+Loading:
+
+- **The first screen is budgeted**: entry chunk, static imports and CSS under 200 kB gzipped,
+  enforced by `pnpm check:budget`. Anything a tool, a formula or a language needs arrives after.
+- **A tool's six listing fields are literals**; everything else in the manifest is free. The index
+  and the manifests are checked against each other by `registry.test.ts`.
+- **Never import KaTeX, a dictionary or the eager tool list statically** from app code. Each has
+  one loader: `katex-loader.ts`, `loadDictionary`, `loadTool`.
+- **A screen that waits says what for**, in a sentence under a heading that is already right.
+
+Keyboard and access:
+
+- **A shortcut is a row in `SHORTCUTS`** plus `ui.keys.<id>` in both dictionaries, and a
+  `useShortcut` where the action lives. Nothing else lists keys.
+- **Every modal is a `Dialog`**; nothing builds its own backdrop or focus handling.
+- **A value is read aloud as one phrase.** A component that splits a number across nodes for the
+  eye gives a screen reader the whole of it once, through core's formatter.
+
+Offline:
+
+- **The service worker is a template and a plugin**, both in `apps/web/build/`. It caches what the
+  build emits; a file under `public/` is listed from disk, and its contents go into the version.
+- **A new build never replaces the running one by itself.** The page asks the person.
 
 ### Conventions Phase 7b established
 
@@ -759,6 +864,9 @@ The simulators:
 | 7a: `DEGREE`; a non-physical-result rule on every solve; `sweep`; τ and f_c are relations     | 0021 |
 | 7b: discrete values are not quantities (`digital/`); `COUNT`; five 02138 relations; events    | 0022 |
 | 7b: a clock draws in ink (`trace: 'reference'`) — the one shared type widened, by choice      | 0022 |
+| 8: the first screen is budgeted; tools, KaTeX and the dictionary load on demand               | 0023 |
+| 8: a hand-written service worker, not `vite-plugin-pwa`; deployed to Pages by `ci.yml`        | 0024 |
+| 8: shortcuts are one table; P and N, not [ and ], for a Danish keyboard; the tour is a pref   | 0025 |
 
 ### How to add a relation
 
@@ -795,26 +903,31 @@ Both study tools are panel tools in the `study` category, so the one-file rule h
 `*.tool.tsx` under `apps/web/src/tools/`, with its data coming from `@bench/core`
 (`formulaSheet`, `generateProblem`, `checkAnswer`). Neither computes anything itself.
 
-**Next: Phase 8 — polish, offline and the budget.** Start it in a fresh session; the kickoff is in
-BRIEF, core polish items only.
+**Next: one of Phase 8's optional integrations — and only once Alexander has said which.** In
+BRIEF's order: A, "Ask the bench" (a Claude explainer behind a local proxy; the key never in the
+bundle); B, a WebSerial hardware bridge for the GPIO and PWM demos; C, Bench inside Study Hub.
+Start it in a fresh session.
 
-What 7b leaves Phase 8:
+What Phase 8 leaves:
 
-- **The bundle is 268.1 kB gzipped** — see the follow-ups. Code-splitting tool panels is the
-  obvious first cut: the digital panels are self-contained and none is on the first screen.
-- **Thirty tools and five simulators to make keyboard-complete and screen-reader-labelled.** The
-  digital panels already use real buttons with `aria-pressed`, labelled tables and groups, and the
-  standalone logic analyser is a slider like the scope.
-- **A pane that is hidden runs no animation frames**: every simulator check in 7b was made by
-  single-stepping, which is how the trigger blind spot was found.
+- **Turn on GitHub Pages** (repository Settings → Pages → Source: GitHub Actions). Until then the
+  `deploy` job in `ci.yml` fails on every push to `main`, though the gate itself passes.
+- **Check offline in a real browser**: add a `bench-preview` configuration to
+  `.claude/launch.json` (`pnpm --filter @bench/web preview --port 4173 --strictPort`), load the
+  build, stop the server, reload. Or check the deployed site once Pages is on.
 
 ## Known follow-ups (not blocking)
 
-- **The bundle is 268.1 kB gzipped, 68.1 kB past Phase 8's 200 kB budget.** Phase 6 took it
-  from 198.8 to 208.4, Phase 7a to 238.5, and 7b's six tools, `digital/` and ~250 strings per
-  language added 29.6 kB. Everything loads up front: the tool registry's glob is eager (ADR 0011),
-  KaTeX is imported at the root, and both dictionaries ship to every visitor. Phase 8 has to
-  lazy-load KaTeX, code-split tool panels and load one dictionary.
+- **The service worker has not been seen working in a browser** — see "What Phase 8 leaves".
+- **Field boundaries are faint.** A text field is an `inset` well with a `line` border, and
+  `line` is 1.2–1.5:1 against its ground — an engraved hairline by design. WCAG 1.4.11 asks 3:1 of
+  what identifies a control. DESIGN.md says a field is told by its well and its label; if that is
+  judged not enough, a stronger border on form controls only would be a palette decision.
+- **The landing page with everything is 214.3 kB**, KaTeX being 85 of it. Under the agreed
+  definition that is fine; if the whole landing page should fit 200 kB, `#/` would need a screen
+  without formulas.
+- **The mean of a sine reads `−119 aV`** on the signal generator's multimeter: floating-point
+  residue formatted with a prefix. A zero threshold in the formatter, or in `mean`, would fix it.
 - **Boolean laws are not on the 02138 sheet**, by the 7b plan: they are not relations. A sheet
   section of its own — De Morgan, absorption, consensus — rendered from `digital/` would be the
   way, not new relations.
@@ -843,7 +956,8 @@ What 7b leaves Phase 8:
   the user types I∞ — 50 mA in the example, which is 5 V across its 100 Ω.
 - **The zener regulator has no picture.** A schematic with the two worst cases marked would earn
   one; it was the last in line in 7a.
-- **No git remote yet.** `.github/workflows/ci.yml` has never run. Same steps as `pnpm verify`.
+- **The repository is `Alexunda/bench`**, public. Commits from Phase 8 on use the GitHub noreply
+  address; earlier ones carry the address they were made with (ADR 0024).
 - **ESLint 9 is npm-deprecated**; staying on 9 while `typescript-eslint` 8 and
   `eslint-plugin-react-hooks` 5 are aligned there. TypeScript 7 exists; repo is on 5.9.
 - **`/run`** (`.claude/commands/run.md`) starts the dev server through the preview tooling and

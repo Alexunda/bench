@@ -24,6 +24,69 @@ export const en: Dictionary = {
   'ui.clear': 'Clear',
   'ui.copyLink': 'Copy link',
   'ui.copied': 'Link copied',
+  'ui.skipToContent': 'Skip to the tool',
+  'ui.listSeparator': ', ',
+
+  // --- loading, failure and not-found states --------------------------------------------
+  'ui.state.loading': 'Opening the tool…',
+  'ui.state.loadFailed.title': 'This tool did not load',
+  'ui.state.loadFailed.body':
+    'Bench could not fetch it. Either the connection dropped before Bench had saved itself for offline use, or a newer version has replaced this one. Try again, or reload Bench.',
+  'ui.state.crashed.title': 'This tool hit a problem',
+  'ui.state.crashed.body':
+    'Something in these values broke it. They are still in the link, so nothing is lost. Try again, or start over from the worked example.',
+  'ui.state.retry': 'Try again',
+  'ui.state.reload': 'Reload Bench',
+  'ui.state.detail': 'Technical details',
+  'ui.state.notFound.title': 'Check the link',
+  'ui.state.notFound.body':
+    'It may be mistyped, or the tool may have been renamed since the link was shared. Search for the tool, or start from the first one.',
+  'ui.state.notFound.first': 'Open {title}',
+
+  // --- keyboard shortcuts -----------------------------------------------------------------
+  'ui.keys.title': 'Keyboard shortcuts',
+  'ui.keys.typing':
+    'Single-key shortcuts pause while you type in a field; Esc and search always work.',
+  'ui.keys.group.app': 'Anywhere',
+  'ui.keys.group.tool': 'Tools',
+  'ui.keys.group.sim': 'Simulators',
+  'ui.keys.help': 'Show this list',
+  'ui.keys.search': 'Search tools',
+  'ui.keys.search.slash': 'Search tools (one key)',
+  'ui.keys.close': 'Close a dialog',
+  'ui.keys.tool.previous': 'Previous tool',
+  'ui.keys.tool.next': 'Next tool',
+  'ui.keys.steps': 'Show or hide the steps of a derivation',
+  'ui.keys.theme': 'Switch theme: system, dark, light',
+  'ui.keys.language': 'Switch language',
+  'ui.keys.sim.run': 'Run or pause',
+  'ui.keys.sim.step': 'Step forward while paused',
+
+  // --- first-run tour ---------------------------------------------------------------------
+  'ui.tour.label': 'Introduction to Bench',
+  'ui.tour.progress': '{step} of {total}',
+  'ui.tour.skip': 'Skip',
+  'ui.tour.back': 'Back',
+  'ui.tour.next': 'Next',
+  'ui.tour.done': 'Get started',
+  'ui.tour.again': 'Take the tour again',
+  'ui.tour.welcome.title': 'Welcome to Bench',
+  'ui.tour.welcome.body':
+    'Calculators, simulators and the formula sheet for 34600 and 02138, in one place. Once it has loaded, Bench works without a connection too.',
+  'ui.tour.solve.title': 'Fill in what you know',
+  'ui.tour.solve.body':
+    'Every calculator solves in any direction: type any two values and Bench works out the rest. Write values the way you would on paper — 4k7, 220n, 3,3 V — and a component value comes with the nearest standard part.',
+  'ui.tour.working.title': 'See the working',
+  'ui.tour.working.body':
+    'Under each result is the formula, the same formula with your numbers in it, and the answer. Show the steps (or S) adds how it was rearranged. A warning in amber or red means a part is near or past its limit.',
+  'ui.tour.find.title': 'Find your way',
+  'ui.tour.find.body':
+    '{mod}K or / searches every tool, P and N step through them, and ? lists every shortcut. The course menu at the top narrows everything to 34600 or 02138.',
+
+  // --- offline and updates ----------------------------------------------------------------
+  'ui.pwa.offlineReady': 'Bench is saved on this device and now works without a connection.',
+  'ui.pwa.updateReady': 'A new version of Bench is ready.',
+  'ui.pwa.reload': 'Reload',
   'ui.conflict':
     'You entered {id} as {given}, but the other values give {derived} — a difference of {errorPercent}%.',
   'ui.eseries.exact': '{series} · {value} exactly',
@@ -261,6 +324,7 @@ export const en: Dictionary = {
   'sim.channel.current': 'Current',
   'ui.sim.scopeLabel': 'Oscilloscope trace',
   'ui.sim.logicLabel': 'Logic timing diagram',
+  'ui.sim.logicLabelWith': 'Logic timing diagram of {channels}',
   'ui.sim.logic': 'Logic analyser',
   'ui.sim.multimeter': 'Multimeter',
   'ui.sim.generator': 'Generator',

@@ -17,6 +17,7 @@ import { ESeriesChip } from '../components/ESeriesChip.js';
 import { ListField } from '../components/ListField.js';
 import { NumericField } from '../components/NumericField.js';
 import { Readout, type ReadoutTone } from '../components/Readout.js';
+import { ToolHeader } from '../components/ToolStates.js';
 import { WarningBanner } from '../components/WarningBanner.js';
 import { useLocale } from '../i18n/locale.js';
 import { type ActiveFace, activeFace, exampleFor, presetGroups, switchVariant } from './faces.js';
@@ -150,16 +151,7 @@ export function ToolPage({
 
   const setField = (id: VariableId, next: string) => onParamsChange({ ...params, [id]: next });
 
-  const header = (
-    <header className="flex flex-col gap-1">
-      <p className="font-mono text-xs text-dim">
-        {tool.courses.join(' · ')} <span className="text-signal">›</span>{' '}
-        {t(`category.${tool.category}`)}
-      </p>
-      <h1 className="text-2xl font-semibold tracking-tight">{tool.title[locale]}</h1>
-      <p className="max-w-[62ch] text-sm text-dim">{tool.blurb[locale]}</p>
-    </header>
-  );
+  const header = <ToolHeader entry={tool} />;
 
   // A lookup or a converter has no unknown to find, so it draws its own face.
   if (tool.panel) {
