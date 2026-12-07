@@ -1,5 +1,6 @@
 import { MAX_PREFIX_EXPONENT, MIN_PREFIX_EXPONENT, SI_PREFIXES } from './prefixes.js';
 import type { Quantity } from './quantity.js';
+import { COUNT } from './units.js';
 
 /**
  * Engineering-notation output. Architecture rule 4: no component formats a number itself.
@@ -64,6 +65,14 @@ export function formatQuantity(q: Quantity, options: FormatOptions = {}): Format
 
   if (!Number.isFinite(q.value)) {
     return { text: placeholder, mantissa: placeholder, prefix: '', unitSymbol, exponent: 0 };
+  }
+
+  // A count is whole, and every digit of it is significant: three figures of a fan-out of 4321
+  // would be a different number of gates. One that is not whole is not a count, and is shown
+  // as the ratio it is rather than rounded into one (ADR 0022).
+  if (q.unit.id === COUNT.id && Number.isInteger(q.value)) {
+    const mantissa = q.value.toFixed(0);
+    return { text: mantissa, mantissa, prefix: '', unitSymbol, exponent: 0 };
   }
 
   // A ratio is never "500 m", and a temperature is never "25 m°C".

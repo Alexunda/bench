@@ -178,10 +178,10 @@ Electro/                        # folder name kept; packages are scoped @bench/*
 ├── docs/
 │   ├── BRIEF.md                # the full spec and phase plan
 │   ├── DESIGN.md               # palette, type, layout + the reasoning for every value
-│   └── adr/                    # 0001–0021
+│   └── adr/                    # 0001–0022
 ├── packages/core/src/          # pure TS, zero runtime dependencies
-│   ├── quantity/               # dimension, units, Quantity, arithmetic, prefixes,
-│   │                           #   parse, format, format-latex
+│   ├── quantity/               # dimension, units (incl. COUNT, ADR 0022), Quantity,
+│   │                           #   arithmetic, prefixes, parse, format, format-latex
 │   ├── eseries/                # series tables, nearest lookup, two-resistor search
 │   ├── relations/
 │   │   ├── types.ts            # Relation, Solution, Derivation, ValidationRule, SolveOutcome
@@ -191,19 +191,26 @@ Electro/                        # folder name kept; packages are scoped @bench/*
 │   │   ├── library/            # ohm, divider, thermal, led, network, battery, conductor;
 │   │   │                       #   7a: reactance, transient (τ, corner, step responses),
 │   │   │                       #   filter, period, waveform, thevenin, star-delta, timer555,
-│   │   │                       #   zener; variables.ts (every VariableSpec lives here)
+│   │   │                       #   zener; 7b: logic (noise margin, fan-out), timing
+│   │   │                       #   (critical path, synchronous, ripple counter);
+│   │   │                       #   variables.ts (every VariableSpec lives here)
 │   │   └── rules/index.ts      # ALL_RULES, incl. nonPhysicalResultRule (ADR 0021)
 │   ├── colourcode/             # band table + encode/decode        ─┐ deliberately NOT
 │   ├── decibel/                # dB, dB(amplitude), dBm             ├─ relations or units
 │   ├── conductor/awg.ts        # AWG lookup, copper/aluminium ρ    ─┘  (ADR 0012)
 │   ├── perception/lightness.ts # CIE L* — perceived brightness, a function (ADR 0012)
+│   ├── digital/                # discrete values, not quantities (ADR 0022): word.ts (BigInt
+│   │                           #   words, bases, two's complement, N Z C V), boolean.ts
+│   │                           #   (functions, expressions), minimise.ts (exact SOP/POS),
+│   │                           #   kmap.ts, gates.ts, flipflop.ts (characteristic tables)
 │   ├── learning/               # sheet.ts (the generated formula sheet), practice.ts
 │   │                           #   (problem generation and marking, ADR 0017)
 │   ├── sim/                    # the Phase 5 kernel: types, rng, buffer, engine, trigger,
 │   │   │                       #   measure, first-order.ts (exact integration, ADR 0015;
 │   │   │                       #   τ and the corner moved to relations in 7a)
 │   │   ├── bus/                # ladder.ts (the O(n) solve), bus.ts (config, sweep, lumpedRun)
-│   │   └── models/             # sine, power-bus, gpio, pwm (ADR 0014)
+│   │   └── models/             # sine, power-bus, gpio, pwm (ADR 0014), sequential (7b:
+│   │                           #   SR latch, D, T, JK, ripple and synchronous counters)
 │   └── test-support/close.ts   # expectClose — excluded from coverage
 └── apps/web/src/
     ├── styles/tokens.css       # the real palette, both themes
@@ -217,19 +224,22 @@ Electro/                        # folder name kept; packages are scoped @bench/*
     │   ├── registry.ts         # import.meta.glob over *.tool.ts and *.tool.tsx
     │   ├── ToolPage.tsx        # renders ANY manifest, its variants and its picture
     │   ├── presets/led.ts      # LED colours, shared by the calculator and two simulators
-    │   └── *.tool.ts(x)        # twenty-four tools, one file each
+    │   ├── presets/logic-families.ts # 74HC/HCT/LS/LVC worst cases, cited TI datasheets
+    │   └── *.tool.ts(x)        # thirty tools, one file each
     ├── plot/                   # pure chart and schematic arithmetic: axes.ts (scales, ticks,
     │                           #   ranges), format.ts (tick labels via core), waves.ts (drawn
-    │                           #   waveforms, pinned to the relations), schematic.ts, useReveal
+    │                           #   waveforms, pinned to the relations), schematic.ts, useReveal,
+    │                           #   gates.ts (ANSI symbols), levels.ts (logic-level diagram)
     ├── sim/                    # everything pure behind the instruments: acquire.ts (what the
     │                           #   face shows), geometry.ts, scope-settings.ts (URL keys),
-    │                           #   cursor.ts, symbols.ts, links.ts, params.ts, theme.ts,
-    │                           #   and useSimulation.ts — the only clock in the app
+    │                           #   cursor.ts, useInstrumentCursor.ts, symbols.ts, links.ts,
+    │                           #   params.ts, theme.ts, and useSimulation.ts — the only clock
     ├── components/             # Readout, NumericField, ListField, DerivationPanel,
     │                           #   WarningBanner, ESeriesChip, Rail, CommandPalette, AppShell,
     │                           #   Math, Scope, LogicAnalyser, Multimeter, Transport,
     │                           #   CalculatorLink, LedGlyph, EdgeInspector, BusChart,
-    │                           #   BlinkProgram, Plot (static charts), Schematic
+    │                           #   BlinkProgram, Plot (static charts), Schematic,
+    │                           #   AcquisitionControls (timebase + trigger, scope or analyser)
     └── test-support/           # render.tsx (renderWithLocale), setup.ts (cleanup)
 ```
 
@@ -305,6 +315,10 @@ high-pass, astable and monostable — give the manifest `variants`, each with it
 `label`, `relations`, `variables`, `example` and optional `presets`, and leave the manifest's
 own `relations`, `variables` and `example` empty (`registry.test.ts` checks both). The active
 variant is the URL's `variant` key.
+
+**Preset groups** (since 7b): give presets a `group` and they render as one labelled row per
+group, each chosen apart — a driver family and a receiver family. A grouped preset shows pressed
+while every value it sets still holds.
 
 **A picture** (since 7a): `visualise` is a component handed `{ outcome, variant, params }`. It
 draws from the solve and from core's `sweep` — never from a formula of its own — with
@@ -395,14 +409,26 @@ Accumulated the hard way. Ignoring these produces failures that look like produc
 - **A domain's lower bound is now a physical claim.** The non-physical-result rule flags any
   derived value below a domain minimum of zero or more, so a domain that is positive only for
   practice's sake must be widened and narrowed back in `practice.domains` (ADR 0021).
+- **Adding relations moves which problem a seed draws.** The generator picks a relation from the
+  registry, so every seed-pinned practice test can land somewhere new. 7b's did, and found that
+  rounding the givens could print an answer just outside its domain.
+- **A tool with variants has an empty `tool.example`.** A test that renders `tool.example`
+  renders a blank face; hand it the variant's example and its `variant` key.
+- **KaTeX's text carries zero-width characters**, so `textContent` reads `tlogic​69.0ns`. Match
+  numbers with a regex, not a string containing the symbol.
+- **`COUNT` is not in `ALL_UNITS`**: its symbol is empty like `RATIO`'s, and that list's symbols
+  must be unique. A field reaches it as its `defaultUnit`.
+- **`rsync --exclude dist` also drops every package's `dist`** inside `node_modules`. Anchor the
+  pattern (`/apps/web/dist`) when copying the repo to build an older commit for comparison.
 
 ## Status
 
-**Phase 7a complete** (2026-10-28) — AC and the rest of 34600. Phase 7b (digital) is next.
-Phase 6 complete (2026-09-16); Phase 5 (2026-09-15); phases 0-4 (2026-08-28 / 29).
+**Phase 7b complete** (2026-12-07) — digital, course 02138. Phase 8 is next.
+Phase 7a complete (2026-10-28); Phase 6 (2026-09-16); Phase 5 (2026-09-15); phases 0-4
+(2026-08-28 / 29).
 
-**Exists now:** twenty-four tools — ten Phase 4 calculators, eight Phase 7a calculators, four
-simulators and two study tools.
+**Exists now:** thirty tools — ten Phase 4 calculators, eight Phase 7a calculators, two Phase 7b
+calculators, three Phase 7b panel tools, five simulators and two study tools.
 
 | Tool                         | Notes                                                             |
 | ---------------------------- | ----------------------------------------------------------------- |
@@ -428,16 +454,26 @@ simulators and two study tools.
 | 555 timer             | Astable (incl. design from f and D), monostable | Output and the capacitor between ⅓ and ⅔ Vcc           |
 | Zener regulator       | — (worst-case design, power rule)               | —                                                      |
 
-| Simulator        | What it teaches                                                                                        | Links to                             |
-| ---------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------ |
-| Signal generator | Peak, peak-to-peak and RMS on one sine; the phase's proof gate                                         | `waveform`                           |
-| Power bus        | Source + cable + three taps; both operating points, where the watts go, add load until brownout        | `conductor-drop`                     |
-| GPIO blink       | The four-line program, commanded vs read-back logic, and real nanosecond edges zoomed in               | `led-resistor`                       |
-| PWM              | Perceived vs linear LED brightness; motor speed and discontinuous conduction; RC ripple vs closed form | `led-resistor`, `ohms-law`, `filter` |
+| Phase 7b tool                     | What it is                                                                                                            |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Number bases and two's complement | One word in four bases, both readings, a bit grid, sign extension and truncation, + − and negate with N Z C V — panel |
+| Logic gates                       | One gate (8 kinds, 1–4 inputs) as an ANSI symbol, its inputs to press and its truth table with the row lit — panel    |
+| Truth table, expression and K-map | Three synced views of a 1–4-variable function with don't-cares; minimal SOP and POS drawn as groups — panel           |
+| Fan-out and logic levels          | Noise margins and DC fan-out; driver and receiver family presets in two rows; the level diagram                       |
+| Propagation delay and clock speed | Variants: critical path into a synchronous clock period, and a ripple counter's settling time                         |
+
+| Simulator               | What it teaches                                                                                                                           | Links to                             |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| Signal generator        | Peak, peak-to-peak and RMS on one sine; the phase's proof gate                                                                            | `waveform`                           |
+| Power bus               | Source + cable + three taps; both operating points, where the watts go, add load until brownout                                           | `conductor-drop`                     |
+| GPIO blink              | The four-line program, commanded vs read-back logic, and real nanosecond edges zoomed in                                                  | `led-resistor`                       |
+| PWM                     | Perceived vs linear LED brightness; motor speed and discontinuous conduction; RC ripple vs closed form                                    | `led-resistor`, `ohms-law`, `filter` |
+| Flip-flops and counters | SR latch at gate level (the forbidden row's race), D, T, JK; 4-bit ripple vs synchronous, the carry rippling through counts never counted | `clock-timing` (ripple)              |
 
 Every simulator shares the same instruments: an oscilloscope with a timebase limited to what the
 record can show, a scale per channel, a trigger (source, slope, level, auto or normal) and two
-cursors; a logic analyser on the same window; a multimeter; and a transport with slow motion
+cursors; a logic analyser on the same window, which carries the timebase, trigger and cursors
+itself when a simulator has no analog channel; a multimeter; and a transport with slow motion
 that says when the frame budget has slowed time down.
 
 | Study tool    | What it is                                                                                               |
@@ -451,10 +487,31 @@ and a course filter in the header that narrows the rail, ⌘K, the sheet and the
 Every solve, in every tool, now also runs `nonPhysicalResultRule`: a negative resistor, a duty
 cycle a 555 cannot make or a time a curve never reaches is said out loud (ADR 0021).
 
-**3206 tests** — 2283 core, 923 web. (The registry and practice suites run per relation, so 22
-new relations multiplied them.) Core coverage 99.7% / 97.2% / 100% against the 95% gate;
-`relations/library/` is at 100%. Bundle **238.5 kB gzipped**, 38.5 kB _past_ Phase 8's 200 kB
-budget — see the follow-ups.
+**3950 tests** — 2835 core, 1115 web. Core coverage 99.6% / 97.5% / 100% against the 95% gate;
+`digital/`, `relations/library/` and the sequential model's lines are at 100%. Bundle **268.1 kB
+gzipped** (the JS; CSS is another 15.3 kB), 68.1 kB _past_ Phase 8's 200 kB budget — see the
+follow-ups. 7b added 29.6 kB of it.
+
+**Phase 7b's acceptance criteria, as measured:**
+
+- **No shared type or logic changed shape — with one deliberate exception.** `relations/types.ts`
+  and `Unit` are untouched. **`ChannelSpec.trace` widened** from `TraceIndex` to
+  `TraceIndex | 'reference'`, Alexander's choice: a counter and its clock are five logic rows and
+  there are four trace colours, and the clock is the stimulus every row is measured against, so it
+  is drawn in ink and the data keeps the colours. Beyond that and registration, core gained the
+  approved `COUNT` unit and its formatter branch, the `digital/` module and the sequential model,
+  and the practice generator a domain check on what it prints (ADR 0022).
+- **Discrete values have their own types**, `Word`, `BooleanFunction`, `Expression`,
+  `Implicant` and `CharacteristicTable`, with core parsers and formatters; ADR 0022 says rule 4 is
+  about physical quantities.
+- **02138 has five relations**, each run alone for 300 seeds with no failed draw and no wrong
+  mark, and a 400-seed test that asks 02138 only its own questions. The four tests that asserted
+  02138 empty now assert what it holds; `02002` stands in as the course with none.
+- **The counter is pinned to the ripple relation**: the edge the model draws into Q3 is
+  `n · t_pd` after the clock, and long runs count every edge of every stage across thousands of
+  periods. Smoked from plain Node against `dist/`: 4000 periods, every edge counted.
+- **Checked in the browser** at 375 px and 1280 px, light and dark: no horizontal scroll, no raw
+  keys, the K-map's groups on the right cells, the carry caught by the trigger at 20 ns/div.
 
 **Phase 7a's acceptance criteria, as measured:**
 
@@ -491,6 +548,53 @@ budget — see the follow-ups.
   together. (The PWM RC case gained its link in 7a.)
 
 **In progress:** nothing.
+
+### Conventions Phase 7b established
+
+Discrete values:
+
+- **A word, a Boolean function and a flip-flop's next state are not quantities** (ADR 0022). They
+  live in `digital/` with their own types, a parser that returns a result carrying a locale key,
+  and a formatter in core (`formatWord`, `expressionLatex`, `expressionText`). Their error codes
+  are types, so `dictionaries.test.ts` lists them by hand, as it does the parser's.
+- **The table is the definition**: `nextState` reads a flip-flop's characteristic table, and the
+  characteristic equations exist only in the test that checks the table against them.
+- **A count is whole and exact.** `COUNT` prints every digit and no prefix; a floor in a relation
+  carries a whisker of tolerance (`⌊x·(1 + 10⁻⁹)⌋`) so 4 mA / 0.4 mA is 10, not 9. A rearrangement
+  of a floor is a bound, and its step says so.
+
+Relations:
+
+- **A margin can be negative and still physical.** Its domain reaches below zero and a rule of its
+  own says what the sign means; the non-physical-result rule is for what cannot exist.
+- **Reuse `T` and `f` with the symbols the context uses** — `T_min`, `f_max` — and put
+  `frequencyPeriod` alongside rather than writing `f = 1/T` again.
+- **Practice draws a logic family's figures**, as choices, from the same cited worst cases the
+  presets use.
+
+The simulator and the instruments:
+
+- **Events, not integration, for logic.** A change is scheduled at its exact time and shown from
+  the first sample at or after it, read half a step in. Inputs change on the falling edge, so the
+  setup time is met and the picture is the logic.
+- **Gate level only where it is the lesson**: the SR latch is two NOR gates with a delay each,
+  because the forbidden row's race only exists there. Everything clocked is closed-form per edge.
+- **A clock is drawn in ink** (`trace: 'reference'`), and the four trace colours are the data's;
+  `traceColour` and `traceCss` in `sim/theme.ts` resolve a channel's colour, nothing else does.
+  On a flip-flop the inputs take the first two colours and Q and Q̄ always the last two.
+- **A logic-only simulator gets a standalone logic analyser** (`standalone`): the same
+  `AcquisitionControls` and `useInstrumentCursor` the scope uses. A logic trigger has no level.
+- **The trigger search starts where the last frame's stopped**, never only the newest sweep — a
+  step burst longer than the sweep was blind to half of every period.
+- **`Transport` takes its speeds**; below a thousandth a speed reads as simulated time per second.
+
+The web side:
+
+- **A preset can belong to a group** — driver and receiver are two rows, chosen apart — and a
+  grouped preset shows as pressed while its values hold. Two families with the same figures are
+  both pressed, which is true.
+- **No arithmetic in a tool file** extends to the panel tools: the current truth-table row is found
+  by `rowAssignment`, not by shifting bits, and symbol and diagram geometry lives in `plot/`.
 
 ### Conventions Phase 7a established
 
@@ -653,6 +757,8 @@ The simulators:
 | A formula exists once; hot loops and the E-series search are the three pinned exceptions      | 0019 |
 | The formula sheet is printed through the browser, not generated by a PDF library              | 0020 |
 | 7a: `DEGREE`; a non-physical-result rule on every solve; `sweep`; τ and f_c are relations     | 0021 |
+| 7b: discrete values are not quantities (`digital/`); `COUNT`; five 02138 relations; events    | 0022 |
+| 7b: a clock draws in ink (`trace: 'reference'`) — the one shared type widened, by choice      | 0022 |
 
 ### How to add a relation
 
@@ -689,46 +795,37 @@ Both study tools are panel tools in the `study` category, so the one-file rule h
 `*.tool.tsx` under `apps/web/src/tools/`, with its data coming from `@bench/core`
 (`formulaSheet`, `generateProblem`, `checkAnswer`). Neither computes anything itself.
 
-**Next: Phase 7b — digital (02138).** Start it in a fresh session; the kickoff is in BRIEF.
+**Next: Phase 8 — polish, offline and the budget.** Start it in a fresh session; the kickoff is in
+BRIEF, core polish items only.
 
-### Phase 7b plan — agreed 2026-10-28
+What 7b leaves Phase 8:
 
-These decisions are Alexander's, made before 7a; 7a has not changed any of them.
-
-- **Scope:** number bases, the gate playground, truth table / expression / K-map, the flip-flop
-  and counter simulator, the fan-out checker, and the 02138 relations. 7b's commit records its
-  half in BRIEF's Phase 7, as 7a did.
-- **What does not fit `Relation`:** the number-base converter, the gate playground and the truth
-  table / K-map — discrete values, not quantities. They become a `digital/` module of plain
-  functions with their own types (a word, a Boolean function), and an ADR states that rule 4 is
-  about physical quantities. The counter simulator fits the kernel; its timing formulas are
-  relations.
-- **Approved core changes beyond registration**, recorded in 7b's ADR: a `COUNT` unit printed as
-  an exact integer.
-- **Boolean laws stay off the 02138 sheet** this phase — a follow-up, since they are not relations.
-- **Defaults:** logic-family presets 74HC, 74HCT, 74LS and LVCMOS 3.3 V from cited TI datasheets;
-  words of 4–64 bits (BigInt) with N Z C V flags; K-maps up to four variables with don't-cares,
-  minimal SOP and POS; ANSI gate symbols; SR latch, D, T and JK flip-flops; 4-bit ripple versus
-  synchronous counters with a per-stage delay.
-- **Wrinkle already found:** the logic analyser has four trace colours, and a 4-bit counter with
-  its clock needs five channels.
-
-What 7a leaves 7b to build on:
-
-- **`variants` and `visualise`** on `ToolManifest`, `Plot` and `Schematic`. Fan-out across logic
-  families is a natural set of variants; a gate symbol is a schematic.
-- **02138 still has no relations**, so its sheet and practice mode are empty until 7b's fill them
-  — and `relationsByCourse('02138')` is asserted empty in two tests that will need updating.
-- **A digital relation still owes statements, steps, a practice spec and a note** (ADR 0016), and
-  any domain with a lower bound of zero is now read by the non-physical-result rule.
+- **The bundle is 268.1 kB gzipped** — see the follow-ups. Code-splitting tool panels is the
+  obvious first cut: the digital panels are self-contained and none is on the first screen.
+- **Thirty tools and five simulators to make keyboard-complete and screen-reader-labelled.** The
+  digital panels already use real buttons with `aria-pressed`, labelled tables and groups, and the
+  standalone logic analyser is a slider like the scope.
+- **A pane that is hidden runs no animation frames**: every simulator check in 7b was made by
+  single-stepping, which is how the trigger blind spot was found.
 
 ## Known follow-ups (not blocking)
 
-- **The bundle is 238.5 kB gzipped, 38.5 kB past Phase 8's 200 kB budget.** Phase 6 took it
-  from 198.8 to 208.4; Phase 7a's eight tools, charts and ~290 strings per language added 30 kB.
-  Everything loads up front: the tool registry's glob is eager (ADR 0011), KaTeX is imported at
-  the root, and both dictionaries ship to every visitor. Phase 8 has to lazy-load KaTeX,
-  code-split tool panels and load one dictionary — and 7b will add more before then.
+- **The bundle is 268.1 kB gzipped, 68.1 kB past Phase 8's 200 kB budget.** Phase 6 took it
+  from 198.8 to 208.4, Phase 7a to 238.5, and 7b's six tools, `digital/` and ~250 strings per
+  language added 29.6 kB. Everything loads up front: the tool registry's glob is eager (ADR 0011),
+  KaTeX is imported at the root, and both dictionaries ship to every visitor. Phase 8 has to
+  lazy-load KaTeX, code-split tool panels and load one dictionary.
+- **Boolean laws are not on the 02138 sheet**, by the 7b plan: they are not relations. A sheet
+  section of its own — De Morgan, absorption, consensus — rendered from `digital/` would be the
+  way, not new relations.
+- **02138's lab uses 4000-series CMOS**, which is not among the four agreed presets. A CD4000B
+  family from its TI datasheet would be one more entry in `presets/logic-families.ts`.
+- **The sequential model has no setup or hold violations**, and so no synchronous counter
+  `f_max`: inputs change on the falling edge by design. Showing a violation would need the carry
+  logic's delay and a metastability model, which is a decision, not a tweak.
+- **Single-stepping a zoomed-in analyser** steps 200 samples a press, which at the counter's
+  2 ns is 400 ns — two sweeps at 20 ns/div. The trigger now finds every edge, but a finer step for
+  a zoomed face would feel better.
 - **Components still format numbers in Phase 3–4 code** — `toFixed`/`toPrecision` in
   `unit-converter.tool.tsx`, `eseries-finder.tool.tsx`, `ESeriesChip.tsx` and the conductor
   tool's `annotate`. A rule 4 slip found in passing; none of the Phase 5 code does it.

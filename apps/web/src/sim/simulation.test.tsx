@@ -18,7 +18,7 @@ import { renderWithLocale } from '../test-support/render.js';
 import { ToolPage } from '../tools/ToolPage.js';
 import { toolById } from '../tools/registry.js';
 import type { ScopeDefaults } from './scope-settings.js';
-import { readScopePalette, TRACE_TOKENS, useScopePalette } from './theme.js';
+import { readScopePalette, TRACE_TOKENS, traceColour, traceCss, useScopePalette } from './theme.js';
 import { useSimulation } from './useSimulation.js';
 
 /**
@@ -363,6 +363,25 @@ describe('scope palette', () => {
     for (const colour of readScopePalette(document.documentElement).traces) {
       expect(colour).not.toBe('');
     }
+  });
+
+  it('draws a reference channel in ink and the rest in their trace colours', () => {
+    const palette = {
+      traces: ['y', 'c', 'm', 'g'],
+      grid: '',
+      face: '',
+      label: 'dim',
+      reference: 'ink',
+    };
+    expect(traceColour(palette, 'reference')).toBe('ink');
+    expect([0, 1, 2, 3].map((trace) => traceColour(palette, trace as 0 | 1 | 2 | 3))).toEqual([
+      'y',
+      'c',
+      'm',
+      'g',
+    ]);
+    expect(traceCss('reference')).toBe('var(--color-ink)');
+    expect(traceCss(2)).toBe('var(--color-trace-3)');
   });
 });
 

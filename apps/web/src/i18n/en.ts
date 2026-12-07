@@ -157,7 +157,7 @@ export const en: Dictionary = {
     'The load is only {ratio}× the lower resistor, so the unloaded formula is misleading here: the tap actually sits {errorPercent}% away from it.',
 
   // --- Phase 4 additions ---------------------------------------------------------------
-  'ui.addItem': 'Add resistor',
+  'ui.addItem': 'Add another',
   'ui.removeItem': 'Remove',
 
   'ui.colourCode.bands': 'Bands',
@@ -984,4 +984,310 @@ export const en: Dictionary = {
   'ui.sim.rmsLink': 'Peak, RMS and average of this sine',
   'ui.sim.rmsLinkNote':
     'The meter’s true RMS should read the calculator’s, offset and noise aside.',
+
+  // --- 7b-core ---
+  'relation.logic.noiseMargin.name': 'Noise margins',
+  'relation.logic.noiseMargin.note':
+    'Use the datasheets’ worst-case limits: V_OH and V_OL as guaranteed at the load current, V_IH and V_IL over the whole temperature range. A negative margin means the receiver is not guaranteed to read the driver’s level correctly.',
+  'relation.logic.noiseMargin.explain.NMH':
+    'How far the driver’s lowest guaranteed high sits above the lowest voltage the receiver promises to read as high.',
+  'relation.logic.noiseMargin.explain.NML':
+    'How far the driver’s highest guaranteed low sits below the highest voltage the receiver promises to read as low.',
+  'relation.logic.noiseMargin.explain.VOH': 'The lowest output high that still leaves this margin.',
+  'relation.logic.noiseMargin.explain.VIH':
+    'The highest input threshold this driver can still meet with this margin.',
+  'relation.logic.noiseMargin.explain.VIL':
+    'The lowest input-low threshold this driver can still meet with this margin.',
+  'relation.logic.noiseMargin.explain.VOL': 'The highest output low that still leaves this margin.',
+  'relation.logic.noiseMargin.step.VOH.1': 'Add the input threshold to both sides.',
+  'relation.logic.noiseMargin.step.VIH.1':
+    'Move the threshold to one side and the margin to the other.',
+  'relation.logic.noiseMargin.step.VIL.1': 'Add the output low level to both sides.',
+  'relation.logic.noiseMargin.step.VOL.1':
+    'Move the output level to one side and the margin to the other.',
+
+  'relation.logic.fanOut.name': 'Fan-out',
+  'relation.logic.fanOut.note':
+    'DC fan-out only, from the datasheets’ worst-case currents taken as magnitudes. CMOS inputs draw almost nothing, so their DC fan-out runs into the thousands; in practice each input’s capacitance slows the edges long before that.',
+  'relation.logic.fanOut.explain.NH':
+    'How many inputs the output can hold high: its high-level drive shared out at what each input draws, rounded down.',
+  'relation.logic.fanOut.explain.NL':
+    'How many inputs the output can hold low: the current it can sink shared out at what each input sends back, rounded down.',
+  'relation.logic.fanOut.explain.N': 'The output drives as many inputs as its weaker side allows.',
+  'relation.logic.fanOut.explain.IIH':
+    'The most each input may draw when high, if the output is to drive this many.',
+  'relation.logic.fanOut.explain.IOH': 'The least high-level drive that serves this many inputs.',
+  'relation.logic.fanOut.explain.IIL':
+    'The most each input may send back when low, if the output is to drive this many.',
+  'relation.logic.fanOut.explain.IOL':
+    'The least low-level sink current that serves this many inputs.',
+  'relation.logic.fanOut.step.IIH.1':
+    'Drop the rounding — it only ever rounds down, so what follows is a bound — and solve for the input current.',
+  'relation.logic.fanOut.step.IOH.1':
+    'Drop the rounding, which makes this a bound, and multiply both sides by the input current.',
+  'relation.logic.fanOut.step.IIL.1':
+    'Drop the rounding — it only ever rounds down, so what follows is a bound — and solve for the input current.',
+  'relation.logic.fanOut.step.IOL.1':
+    'Drop the rounding, which makes this a bound, and multiply both sides by the input current.',
+
+  'relation.timing.criticalPath.name': 'Critical path delay',
+  'relation.timing.criticalPath.note':
+    'Add the delays of the gates along one path from an input to an output. The critical path is the slowest such path: finding it is the work, and its sum is the circuit’s propagation delay.',
+  'relation.timing.criticalPath.explain':
+    'A signal passes the gates one after another, so their delays add.',
+
+  'relation.timing.synchronous.name': 'Clock period of a synchronous circuit',
+  'relation.timing.synchronous.note':
+    'Register to register: a new value leaves the flip-flops t_cq after the edge, crosses the logic, and must reach the next flip-flops t_su before the following edge. Hold time and clock skew are left out.',
+  'relation.timing.synchronous.explain.T':
+    'The shortest period: out of the flip-flop, through the slowest logic, and settled before the setup window.',
+  'relation.timing.synchronous.explain.tlogic': 'How much logic delay fits in this clock period.',
+  'relation.timing.synchronous.explain.tsu':
+    'The longest setup time the next flip-flop may need at this period.',
+  'relation.timing.synchronous.explain.tcq':
+    'The slowest clock-to-output delay a flip-flop may have at this period.',
+  'relation.timing.synchronous.step.tlogic.1':
+    'Subtract the clock-to-output delay and the setup time from both sides.',
+  'relation.timing.synchronous.step.tsu.1':
+    'Subtract the clock-to-output delay and the logic delay from both sides.',
+  'relation.timing.synchronous.step.tcq.1':
+    'Subtract the logic delay and the setup time from both sides.',
+
+  'relation.timing.ripple.name': 'Ripple counter settling time',
+  'relation.timing.ripple.note':
+    'Each stage is clocked by the one before it, so the outputs agree with the count only n·t_pd after the clock edge. The counter keeps counting at a faster clock; what fails is anything that reads it.',
+  'relation.timing.ripple.explain.T':
+    'The carry into the top bit passes every stage in turn, one delay each.',
+  'relation.timing.ripple.explain.tpd':
+    'The slowest a stage may be for the count to settle within this period.',
+  'relation.timing.ripple.explain.n': 'The most stages whose ripple settles within this period.',
+  'relation.timing.ripple.step.tpd.1': 'Divide both sides by the number of stages.',
+  'relation.timing.ripple.step.n.1': 'Divide both sides by the stage delay.',
+  'relation.timing.ripple.step.n.2':
+    'A stage that does not settle in time cannot be added, so round down.',
+
+  'variable.VOH': 'Output high level (min)',
+  'variable.VOL': 'Output low level (max)',
+  'variable.VIH': 'Input high threshold (min)',
+  'variable.VIL': 'Input low threshold (max)',
+  'variable.NMH': 'High noise margin',
+  'variable.NML': 'Low noise margin',
+  'variable.IOH': 'Output current, high',
+  'variable.IOL': 'Output current, low',
+  'variable.IIH': 'Input current, high',
+  'variable.IIL': 'Input current, low',
+  'variable.NH': 'Fan-out, high',
+  'variable.NL': 'Fan-out, low',
+  'variable.N': 'Fan-out',
+  'variable.loads': 'Inputs driven',
+  'variable.tpdList': 'Gate delays along the path',
+  'variable.tlogic': 'Logic delay',
+  'variable.tcq': 'Clock to output',
+  'variable.tsu': 'Setup time',
+  'variable.tpd': 'Stage delay',
+  'variable.n': 'Stages',
+  'variable.Tmin': 'Shortest clock period',
+  'variable.fmax': 'Fastest clock',
+
+  'warning.noiseMargin.high':
+    'No high noise margin ({margin}): the driver guarantees only {output}, below the {input} the receiver needs to read a high. It can work on the bench and fail somewhere else.',
+  'warning.noiseMargin.low':
+    'No low noise margin ({margin}): the driver’s low can be as high as {output}, above the {input} the receiver reads as low.',
+  'warning.fanOut.exceeded':
+    '{loads} inputs on an output that can hold {N}: the level sags into the band where nothing is guaranteed.',
+
+  'digital.word.error.empty': 'Type a value.',
+  'digital.word.error.invalidDigit': '“{digit}” is not a digit in base {radix}.',
+  'digital.word.error.negativeUnsigned': 'An unsigned word cannot be negative — switch to signed.',
+  'digital.word.error.outOfRange': 'Outside the word: it holds {min} to {max}.',
+  'digital.word.error.tooWide': 'That needs more than {bits} bits.',
+
+  'sim.channel.clock': 'CLK',
+  'sim.channel.q0': 'Q0',
+  'sim.channel.q1': 'Q1',
+  'sim.channel.q2': 'Q2',
+  'sim.channel.q3': 'Q3',
+  'sim.channel.q': 'Q',
+  'sim.channel.qBar': 'Q̄',
+  'sim.channel.inputS': 'S',
+  'sim.channel.inputR': 'R',
+  'sim.channel.inputD': 'D',
+  'sim.channel.inputT': 'T',
+  'sim.channel.inputJ': 'J',
+  'sim.channel.inputK': 'K',
+  'ui.sim.perSecond': '{time}/s',
+
+  // --- 7b-expr ---
+  'digital.expression.error.empty': 'Type an expression, such as AB + C’.',
+  'digital.expression.error.unexpectedCharacter': '“{character}” is not part of an expression.',
+  'digital.expression.error.unexpectedEnd': 'The expression stops before it is finished.',
+  'digital.expression.error.unbalancedParenthesis': 'This “{character}” has no partner.',
+  'digital.expression.error.missingOperand': 'An operator here has nothing on one side.',
+  'digital.expression.error.tooManyVariables':
+    'At most {max} variables: that is where a Karnaugh map stops.',
+
+  // --- 7b-bases ---
+  'ui.bases.word': 'The word',
+  'ui.bases.width': 'Width',
+  'ui.bases.bits': '{bits} bits',
+  'ui.bases.reading': 'Read the bits as',
+  'ui.bases.signed': 'Signed',
+  'ui.bases.unsigned': 'Unsigned',
+  'ui.bases.radix.2': 'Binary',
+  'ui.bases.radix.8': 'Octal',
+  'ui.bases.radix.10': 'Decimal',
+  'ui.bases.radix.16': 'Hexadecimal',
+  'ui.bases.bitsLabel': 'The bits, most significant first. Press one to flip it.',
+  'ui.bases.bit': 'Bit {index}: {value}',
+  'ui.bases.signBit': 'sign',
+  'ui.bases.as.unsigned': 'Unsigned',
+  'ui.bases.as.signed': 'Signed (two’s complement)',
+  'ui.bases.signedNote':
+    'Read signed, the top bit counts −2^{bits} instead of +2^{bits}. Every other bit counts the same — that is all two’s complement is.',
+  'ui.bases.unsignedNote':
+    'Read unsigned, every bit counts +2 to the power of its position, the top bit +2^{bits}.',
+  'ui.bases.resize': 'Sign extension and truncation',
+  'ui.bases.resizeTo': 'To a width of',
+  'ui.bases.signExtended':
+    'Sign-extended: the top bit is copied into every new bit, so {from} stays {to}.',
+  'ui.bases.zeroExtended': 'Zero-extended: the new bits are 0, so {from} stays {to}.',
+  'ui.bases.sameWidth': 'The same width: nothing changes.',
+  'ui.bases.truncatedKept':
+    'Truncated: the top bits are dropped, and here they were only copies of the sign, so {from} survives.',
+  'ui.bases.truncatedLost': 'Truncated: dropping the top bits turns {from} into {to}.',
+  'ui.bases.arithmetic': 'Arithmetic and flags',
+  'ui.bases.operation': 'Operation',
+  'ui.bases.op.add': 'A + B',
+  'ui.bases.op.subtract': 'A − B',
+  'ui.bases.op.negate': '−A',
+  'ui.bases.base': 'Base of B',
+  'ui.bases.flag.N': 'Negative: the top bit of the result.',
+  'ui.bases.flag.Z': 'Zero: every bit of the result is 0.',
+  'ui.bases.flag.C': 'Carry: a 1 came out of the top bit.',
+  'ui.bases.flag.Cborrow':
+    'Carry out of A + inverted B + 1. Here 1 means no borrow — the ARM convention; x86 inverts it.',
+  'ui.bases.flag.V': 'Overflow: two numbers of the same sign gave a result of the other sign.',
+  'ui.bases.verdict.signedRight':
+    'Read signed, the result is right: V is 0. The carry does not matter to a signed reading.',
+  'ui.bases.verdict.signedWrong':
+    'Read signed, the result is wrong: V is 1, the true answer does not fit in the word.',
+  'ui.bases.verdict.unsignedRight':
+    'Read unsigned, the result is right: nothing was carried out or borrowed.',
+  'ui.bases.verdict.unsignedWrong':
+    'Read unsigned, the result is wrong: it wrapped around, which the carry flag says.',
+
+  // --- 7b-gates ---
+  'ui.gates.kind': 'Gate',
+  'ui.gates.kind.buffer': 'BUF',
+  'ui.gates.kind.not': 'NOT',
+  'ui.gates.kind.and': 'AND',
+  'ui.gates.kind.nand': 'NAND',
+  'ui.gates.kind.or': 'OR',
+  'ui.gates.kind.nor': 'NOR',
+  'ui.gates.kind.xor': 'XOR',
+  'ui.gates.kind.xnor': 'XNOR',
+  'ui.gates.inputs': 'Inputs',
+  'ui.gates.levels': 'Input levels — press one to change it',
+  'ui.gates.input': 'Input {name}, now {level}',
+  'ui.gates.symbolLabel': 'The ANSI symbol of a {gate} gate, output {output}',
+  'ui.gates.expression': 'As an expression',
+  'ui.gates.parity':
+    'With more than two inputs, XOR is odd parity: 1 when an odd number of inputs are 1. XNOR is its inverse.',
+  'ui.gates.link': 'Open it as a truth table and Karnaugh map',
+  'ui.gates.linkNote': 'The same expression, ready to build on and simplify.',
+  'ui.gates.table': 'Truth table',
+  'ui.gates.tableCaption':
+    'Every combination of the inputs, and the output for each; the current row is marked.',
+  'ui.gates.about.buffer':
+    'A buffer passes its input on unchanged. It is there for its drive, not its logic.',
+  'ui.gates.about.not':
+    'An inverter: the output is the other level. The bubble alone means “inverted”.',
+  'ui.gates.about.and': 'AND is 1 only when every input is 1.',
+  'ui.gates.about.nand':
+    'NAND is AND with its output inverted: 0 only when every input is 1. Any logic function can be built from NANDs alone.',
+  'ui.gates.about.or': 'OR is 1 when any input is 1.',
+  'ui.gates.about.nor':
+    'NOR is OR inverted: 1 only when every input is 0. Like NAND, it can build anything on its own.',
+  'ui.gates.about.xor': 'XOR is 1 when the inputs differ — for two inputs, A or B but not both.',
+  'ui.gates.about.xnor': 'XNOR is 1 when the inputs agree: an equality detector.',
+
+  // --- 7b-boolean ---
+  'ui.boolean.expression': 'Expression',
+  'ui.boolean.syntax':
+    'AND by writing letters together or with ·, OR with +, XOR with ^, NOT with a ’ after or a ! before. Up to four variables.',
+  'ui.boolean.fromTable':
+    'Showing the minimal sum of products of the table. Type here to replace the function.',
+  'ui.boolean.minimalSum': 'Minimal sum of products (SOP)',
+  'ui.boolean.minimalProduct': 'Minimal product of sums (POS)',
+  'ui.boolean.canonicalSum': 'Canonical form, minterms',
+  'ui.boolean.canonicalProduct': 'Canonical form, maxterms',
+  'ui.boolean.table': 'Truth table',
+  'ui.boolean.variables': 'Variables',
+  'ui.boolean.tableCaption': 'Every row of the function; press an output to change it.',
+  'ui.boolean.cell': 'Row {row}, output {value}',
+  'ui.boolean.cycleHint':
+    'Press an output to cycle it 0 → 1 → x (don’t care). The map and the table are the same cells.',
+  'ui.boolean.kmap': 'Karnaugh map',
+  'ui.boolean.groups': 'Groups to show',
+  'ui.boolean.cover.sum': 'Groups of 1s (SOP)',
+  'ui.boolean.cover.product': 'Groups of 0s (POS)',
+  'ui.boolean.noGroups.sum': 'No 1s to cover: F = 0.',
+  'ui.boolean.noGroups.product': 'No 0s to cover: F = 1.',
+  'ui.boolean.coverNote.sum':
+    'Each group is a rectangle of 1, 2, 4 or 8 cells, wrapping round the edges. Don’t-cares may join a group but never need covering.',
+  'ui.boolean.coverNote.product':
+    'The same, done on the 0s: each group of 0s is one sum term, with every literal inverted.',
+
+  // --- 7b-fanout ---
+  'ui.fanOut.title': 'Levels on the wire',
+  'ui.fanOut.empty': 'Enter both families’ levels to draw them side by side.',
+  'ui.fanOut.diagramLabel':
+    'The driver’s output levels, high from {VOH} and low up to {VOL}, beside the receiver’s thresholds, high from {VIH} and low up to {VIL}',
+  'ui.fanOut.output': 'Driver output',
+  'ui.fanOut.input': 'Receiver input',
+  'ui.fanOut.note':
+    'The hatched band is where the receiver promises nothing. Each margin is the gap between a level the driver guarantees and the threshold the receiver needs; drawn red, there is none.',
+
+  // --- 7b-flipflops ---
+  'ui.flipFlops.circuit': 'Circuit',
+  'ui.flipFlops.circuit.sr': 'SR latch',
+  'ui.flipFlops.circuit.d': 'D flip-flop',
+  'ui.flipFlops.circuit.t': 'T flip-flop',
+  'ui.flipFlops.circuit.jk': 'JK flip-flop',
+  'ui.flipFlops.circuit.ripple': 'Ripple counter',
+  'ui.flipFlops.circuit.synchronous': 'Synchronous counter',
+  'ui.flipFlops.clock': 'Clock frequency',
+  'ui.flipFlops.slotRate': 'Input changes per second',
+  'ui.flipFlops.stageDelay': 'Clock-to-Q delay',
+  'ui.flipFlops.gateDelay': 'NOR gate delay',
+  'ui.flipFlops.patterns':
+    'Inputs, one bit per clock period, repeating. They change on the falling edge, so they are steady at the rising edge that reads them.',
+  'ui.flipFlops.patternsLatch':
+    'Inputs, one bit per slot, repeating. A latch has no clock: it answers its inputs as soon as they change, a gate delay at a time.',
+  'ui.flipFlops.pattern': 'Pattern for {name}',
+  'ui.flipFlops.race': 'Both at once',
+  'ui.flipFlops.setReset': 'Set, then reset',
+  'ui.flipFlops.table': 'Characteristic table',
+  'ui.flipFlops.next.hold': 'Q (holds)',
+  'ui.flipFlops.next.toggle': 'Q̄ (toggles)',
+  'ui.flipFlops.next.forbidden': 'forbidden',
+  'ui.flipFlops.outputsNow': 'On the outputs now (Q3…Q0)',
+  'ui.flipFlops.settle': 'to settle',
+  'ui.flipFlops.fastest': 'readable',
+  'ui.flipFlops.settledFor': 'At this clock the count can be read for {time} of every period.',
+  'ui.flipFlops.neverSettles':
+    'At this clock the outputs never show a settled count: the next edge arrives before the carry has rippled through. The counter still counts; nothing can read it.',
+  'ui.flipFlops.zoom': 'Zoom onto the carry into Q3',
+  'ui.flipFlops.link': 'The same settling time in the timing calculator',
+  'ui.flipFlops.linkNote': 'Four stages and this stage delay: n · t_pd.',
+  'ui.flipFlops.about.sr':
+    'Two cross-coupled NOR gates. S sets Q in two gate delays, R resets it. Hold both high and both outputs go low; release them together and the gates chase each other — the race that makes the row forbidden.',
+  'ui.flipFlops.about.d': 'Q takes the value of D at each rising clock edge, one delay later.',
+  'ui.flipFlops.about.t': 'Q toggles at each rising edge while T is 1, and holds while it is 0.',
+  'ui.flipFlops.about.jk':
+    'J sets, K resets, both together toggle, neither holds — the SR latch with its forbidden row put to use.',
+  'ui.flipFlops.about.ripple':
+    'Each stage is clocked by the stage below it, so the carry from 0111 to 1000 passes through 0110, 0100 and 0000 first. Zoom in to see them.',
+  'ui.flipFlops.about.synchronous':
+    'Every stage shares the clock, so all four bits switch together, one delay after the edge, however many there are.',
 };

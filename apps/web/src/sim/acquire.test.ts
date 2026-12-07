@@ -125,6 +125,31 @@ describe('acquire', () => {
     expect(frame.traces.get(1)?.axis).toBeUndefined();
   });
 
+  it('finds an edge that arrived between two frames further apart than a sweep', () => {
+    // A 10 Hz sine on a 10 ms sweep, 70 ms a frame: a single-step burst does this. Searching only
+    // the newest sweep saw one rising crossing in seven and held "waiting" through the rest.
+    const model = createSineGenerator({
+      amplitude: quantity(2, VOLT),
+      frequency: quantity(10, HERTZ),
+      comparator: quantity(0, VOLT),
+      dt: quantity(1e-4, SECOND),
+      phase: 0.4,
+    });
+    const buffer = createSignalBuffer(model.channels, 1 << 14);
+    const engine = createEngine({ model, buffer, seed: 1 });
+    const settings = settingsFor({ tdiv: '1m', trig: '0', tlvl: '0', tmode: 'normal' }, buffer);
+
+    let previous: Frame | undefined;
+    let triggered = 0;
+    for (let frame = 0; frame < 40; frame += 1) {
+      engine.advance(700);
+      previous = acquire({ buffer, settings, viewport: VIEWPORT, channels: [0], previous });
+      if (previous.status === 'triggered') triggered += 1;
+    }
+    // 2.8 s holds 28 rising crossings, never two in one 70 ms frame: every one of them is found.
+    expect(triggered).toBe(28);
+  });
+
   describe('when the trigger never fires', () => {
     // A level the ±2 V sine never reaches.
     const params = { trig: '0', tlvl: '5' };

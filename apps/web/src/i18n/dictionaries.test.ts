@@ -27,10 +27,29 @@ const WARNING_OVERRIDE_KEYS = [
   'warning.resistorDerating.exceeded',
   'warning.conductorDrop.excessive',
   'warning.busSag.exceeded',
+  'warning.noiseMargin.low',
+];
+
+/**
+ * What the digital parsers can return. Like the parser's codes these are types, not values, so
+ * they are listed here — and `digital.test.tsx` renders every one of them in both languages.
+ */
+const DIGITAL_KEYS = [
+  'digital.word.error.empty',
+  'digital.word.error.invalidDigit',
+  'digital.word.error.negativeUnsigned',
+  'digital.word.error.outOfRange',
+  'digital.word.error.tooWide',
+  'digital.expression.error.empty',
+  'digital.expression.error.unexpectedCharacter',
+  'digital.expression.error.unexpectedEnd',
+  'digital.expression.error.unbalancedParenthesis',
+  'digital.expression.error.missingOperand',
+  'digital.expression.error.tooManyVariables',
 ];
 
 function keysCoreEmits(): readonly string[] {
-  const keys = new Set<string>(PARSE_KEYS);
+  const keys = new Set<string>([...PARSE_KEYS, ...DIGITAL_KEYS]);
 
   for (const relation of ALL_RELATIONS) {
     keys.add(relation.nameKey);
@@ -81,7 +100,10 @@ describe('dictionaries', () => {
   it('is actually translated — da and en differ wherever there is prose', () => {
     const prose = Object.keys(en).filter(
       (key) =>
-        key.startsWith('relation.') || key.startsWith('warning.') || key.startsWith('parse.'),
+        key.startsWith('relation.') ||
+        key.startsWith('warning.') ||
+        key.startsWith('parse.') ||
+        key.startsWith('digital.'),
     );
     const identical = prose.filter((key) => da[key] === en[key]);
 

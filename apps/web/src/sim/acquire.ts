@@ -140,10 +140,17 @@ export function acquire(input: {
   if (trigger.channel !== undefined && trigger.channel < buffer.channels.length) {
     const post = (1 - PRE_TRIGGER) * span;
     const searchEnd = latest - post;
-    // Only the newest sweep's worth is searched. A periodic signal triggers within it, and a
-    // rare one that did not is exactly what normal mode's hold is for — so scanning the whole
-    // record every frame would cost the full buffer for nothing.
-    const searchStart = Math.max(oldest, searchEnd - span);
+    // Only what is new since the last frame is searched, and at least the newest sweep. Scanning
+    // the whole record every frame would cost the full buffer for nothing; scanning only the
+    // newest sweep, as this first did, misses any edge that arrived while more than a sweep
+    // passed between two frames — a single-step burst of 400 ns against a 200 ns sweep went
+    // blind to half of every period, and a counter's carry, landing at the same phase every
+    // time, was never caught at all (found in 7b).
+    const previousEnd =
+      previous?.latest === undefined || previous.latest > latest
+        ? Number.POSITIVE_INFINITY
+        : previous.latest - post;
+    const searchStart = Math.max(oldest, Math.min(searchEnd - span, previousEnd));
     if (searchEnd > oldest) {
       const found = findTrigger(
         buffer,

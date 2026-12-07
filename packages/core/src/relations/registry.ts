@@ -3,6 +3,7 @@ import { conductorSizing } from './library/conductor.js';
 import { dividerLoaded, dividerUnloaded } from './library/divider.js';
 import { highPassFilter, lowPassFilter } from './library/filter.js';
 import { ledSeriesResistor } from './library/led.js';
+import { fanOut, noiseMargin } from './library/logic.js';
 import { parallelNetwork, seriesNetwork } from './library/network.js';
 import { ohmsLaw } from './library/ohm.js';
 import { frequencyPeriod } from './library/period.js';
@@ -10,6 +11,7 @@ import { capacitiveReactance, inductiveReactance } from './library/reactance.js'
 import { deltaToStar, starToDelta } from './library/star-delta.js';
 import { theveninDivider, theveninLoad, theveninMillman } from './library/thevenin.js';
 import { resistorTemperatureRise } from './library/thermal.js';
+import { criticalPath, rippleCounter, synchronousTiming } from './library/timing.js';
 import { timer555Astable, timer555Monostable } from './library/timer555.js';
 import {
   capacitorStep,
@@ -66,6 +68,15 @@ export const ALL_RELATIONS: readonly Relation[] = [
   cornerFrequency,
   lowPassFilter,
   highPassFilter,
+  /*
+   * 02138, in the order the course meets it: whether one gate can drive another, then how fast
+   * a circuit of them can be clocked (ADR 0022).
+   */
+  noiseMargin,
+  fanOut,
+  criticalPath,
+  synchronousTiming,
+  rippleCounter,
 ];
 
 const BY_ID = new Map<RelationId, Relation>(

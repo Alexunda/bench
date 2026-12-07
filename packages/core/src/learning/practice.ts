@@ -422,6 +422,27 @@ function buildProblem(
   if (relativeShift(expected, ideal) > CONDITION_LIMIT_PERCENT) return undefined;
 
   const stated = asStated(expected, candidate.target);
+
+  /*
+   * Rounding can also carry a value across a domain's edge: 470 nF and a reactance stated as
+   * 33.9 kΩ give 9.99 Hz, under a 10 Hz floor the world itself respected. What is printed has to
+   * be as sensible as what was drawn, so a problem that says otherwise is drawn again (found in
+   * 7b, when adding relations moved which problem a seed draws).
+   */
+  const own = new Map(relation.variables.map((spec) => [spec.id, spec]));
+  const shown: readonly (readonly [VariableId, Quantity])[] = [
+    [candidate.target.id, stated.value],
+    ...given.flatMap((one) =>
+      (Array.isArray(one.value) ? one.value : [one.value]).map(
+        (value) => [one.id, value as Quantity] as const,
+      ),
+    ),
+  ];
+  for (const [id, value] of shown) {
+    const spec = own.get(id);
+    if (spec && !withinDomain(value, practiceDomain(relation, spec), spec.unit)) return undefined;
+  }
+
   const chain = dependencies({ ...world, outcome }, candidate.target.id).derivations;
 
   return {

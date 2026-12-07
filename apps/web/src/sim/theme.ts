@@ -1,3 +1,4 @@
+import type { TraceColour } from '@bench/core';
 import { useEffect, useState } from 'react';
 
 /**
@@ -20,6 +21,8 @@ export const TRACE_TOKENS = [
 export const GRID_TOKEN = '--color-line';
 export const FACE_TOKEN = '--color-inset';
 export const LABEL_TOKEN = '--color-dim';
+/** A reference channel — a clock — draws in the face's own ink, not in a trace colour (ADR 0022). */
+export const REFERENCE_TOKEN = '--color-ink';
 
 /**
  * Used when the stylesheet has not resolved: jsdom, where nothing is drawn anyway, and the
@@ -38,6 +41,7 @@ export interface ScopePalette {
   readonly grid: string;
   readonly face: string;
   readonly label: string;
+  readonly reference: string;
 }
 
 export function readScopePalette(root: Element): ScopePalette {
@@ -46,7 +50,19 @@ export function readScopePalette(root: Element): ScopePalette {
     grid: readToken(root, GRID_TOKEN),
     face: readToken(root, FACE_TOKEN),
     label: readToken(root, LABEL_TOKEN),
+    reference: readToken(root, REFERENCE_TOKEN),
   };
+}
+
+/** The colour a channel draws in, on a canvas. */
+export function traceColour(palette: ScopePalette, trace: TraceColour): string {
+  if (trace === 'reference') return palette.reference;
+  return palette.traces[trace] ?? palette.label;
+}
+
+/** The same, as CSS, for a legend swatch beside the face. */
+export function traceCss(trace: TraceColour): string {
+  return trace === 'reference' ? `var(${REFERENCE_TOKEN})` : `var(--color-trace-${trace + 1})`;
 }
 
 /**

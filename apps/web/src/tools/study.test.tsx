@@ -64,10 +64,18 @@ describe('formula sheet', () => {
     expect(container.querySelectorAll('.katex').length).toBeGreaterThan(before);
   });
 
-  it('is honest about a course whose relations do not exist yet', () => {
+  it('prints 02138’s own section, and nothing of 34600’s', () => {
     show('formula-sheet', { course: '02138' });
 
-    expect(screen.getByText(/02138 has no relations yet/)).toBeDefined();
+    expect(screen.getByText('Noise margins')).toBeDefined();
+    expect(screen.getByText('Ripple counter settling time')).toBeDefined();
+    expect(screen.queryByText("Ohm's law and power")).toBeNull();
+  });
+
+  it('is honest about a course whose relations do not exist yet', () => {
+    show('formula-sheet', { course: '02002' });
+
+    expect(screen.getByText(/02002 has no relations yet/)).toBeDefined();
     expect(screen.queryByText("Ohm's law and power")).toBeNull();
   });
 
@@ -146,8 +154,14 @@ describe('practice', () => {
   });
 
   it('has nothing to ask about a course with no relations, and says so', () => {
+    show('practice', { seed: SEED, course: '02002' });
+    expect(screen.getByText(/No questions for 02002 yet/)).toBeDefined();
+  });
+
+  it('asks 02138 a question from its own relations', () => {
     show('practice', { seed: SEED, course: '02138' });
-    expect(screen.getByText(/No questions for 02138 yet/)).toBeDefined();
+    expect(screen.queryByText(/No questions for 02138 yet/)).toBeNull();
+    expect(screen.getByRole('button', { name: /check/i })).toBeDefined();
   });
 
   it.each(['en', 'da'] as const)('leaves no untranslated key on the page in %s', (locale) => {

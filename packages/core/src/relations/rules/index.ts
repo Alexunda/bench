@@ -260,6 +260,69 @@ export const batteryDeratingRule: ValidationRule = {
 };
 
 /**
+ * A negative noise margin is not a small margin, it is no margin: the driver's guaranteed level
+ * lies inside the band the receiver does not promise to read. Such a pair works on the bench at
+ * room temperature and fails somewhere else, which is the worst way for anything to fail. One
+ * warning per side, because high and low fail independently — a 74LS output driving a 74HC input
+ * is fine low and not high.
+ */
+export const noiseMarginRule: ValidationRule = {
+  id: 'rule.noiseMargin',
+  severity: 'danger',
+  messageKey: 'warning.noiseMargin.high',
+  evaluate: (context) => {
+    const drafts: WarningDraft[] = [];
+    const sides = [
+      { margin: 'NMH', output: 'VOH', input: 'VIH', key: 'warning.noiseMargin.high' },
+      { margin: 'NML', output: 'VOL', input: 'VIL', key: 'warning.noiseMargin.low' },
+    ] as const;
+
+    for (const side of sides) {
+      const margin = context.value(side.margin);
+      if (!margin || !(toBaseValue(margin) < 0)) continue;
+      const output = context.value(side.output);
+      const input = context.value(side.input);
+      drafts.push({
+        params: {
+          margin: formatQuantityText(margin),
+          output: output ? formatQuantityText(output) : '—',
+          input: input ? formatQuantityText(input) : '—',
+        },
+        variables: [side.margin, side.output, side.input],
+        messageKey: side.key,
+      });
+    }
+    return drafts;
+  },
+};
+
+/**
+ * More inputs on a net than the output can hold at a valid level. The level sags into the band
+ * where nothing is promised, the same failure as a negative noise margin reached by another road.
+ */
+export const fanOutRule: ValidationRule = {
+  id: 'rule.fanOut',
+  severity: 'danger',
+  messageKey: 'warning.fanOut.exceeded',
+  evaluate: (context) => {
+    const loads = context.value('loads');
+    const limit = context.value('N');
+    if (!loads || !limit) return NONE;
+
+    const driven = toBaseValue(loads);
+    const allowed = toBaseValue(limit);
+    if (!Number.isFinite(driven) || !Number.isFinite(allowed) || driven <= allowed) return NONE;
+
+    return [
+      {
+        params: { loads: formatQuantityText(loads), N: formatQuantityText(limit) },
+        variables: ['loads', 'N'],
+      },
+    ];
+  },
+};
+
+/**
  * A result no circuit can have: a negative resistance, a capacitor of minus a microfarad, a
  * time that never arrives. Each is what a relation honestly returns for inputs that do not
  * describe a working circuit — 2 V cannot drive a 3 V LED, so its series resistor comes out at
@@ -325,5 +388,7 @@ export const ALL_RULES: readonly ValidationRule[] = [
   busSagRule,
   pwmFilterRule,
   zenerPowerRule,
+  noiseMarginRule,
+  fanOutRule,
   nonPhysicalResultRule,
 ];

@@ -1,16 +1,9 @@
-import {
-  formatQuantityText,
-  fromBaseValue,
-  parseQuantity,
-  quantity,
-  SECOND,
-  type SignalBuffer,
-} from '@bench/core';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { formatQuantityText, fromBaseValue, type SignalBuffer } from '@bench/core';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useLocale } from '../i18n/locale.js';
 import { acquire, type AcquisitionStatus, type Frame, triggerMidpoint } from '../sim/acquire.js';
-import { type CursorReading, moveCursor, readCursor } from '../sim/cursor.js';
+import { type CursorReading, readCursor } from '../sim/cursor.js';
 import {
   envelopeColumns,
   gridGeometry,
@@ -22,13 +15,14 @@ import {
 import {
   patchParams,
   scaleKey,
-  SCOPE_KEYS,
   type ScopeBinding,
   scopeSettingsKey,
   serialiseInUnit,
 } from '../sim/scope-settings.js';
-import { useScopePalette } from '../sim/theme.js';
+import { traceColour, traceCss, useScopePalette } from '../sim/theme.js';
+import { cursorPixels, paintCursors, useInstrumentCursor } from '../sim/useInstrumentCursor.js';
 import { useScopeSettings } from '../sim/useScopeSettings.js';
+import { AcquisitionControls } from './AcquisitionControls.js';
 
 /**
  * The oscilloscope: one to four traces, a timebase, a scale per channel, a trigger and cursors.
@@ -47,14 +41,6 @@ import { useScopeSettings } from '../sim/useScopeSettings.js';
 
 const TRACE_WIDTH = 1.5;
 const READING_INTERVAL_MS = 150;
-const CURSOR_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'Home', 'End', 'Escape']);
-
-interface CursorState {
-  readonly x: number | undefined;
-  readonly pinned: number | undefined;
-  /** The face width the positions were taken against, so a resize keeps them in place. */
-  readonly width: number;
-}
 
 export function Scope({
   buffer,
@@ -72,7 +58,7 @@ export function Scope({
   const { t } = useLocale();
   const palette = useScopePalette();
   const settings = useScopeSettings(buffer, dt, binding);
-  const levelId = useId();
+  const { cursor, handlers, valueNow } = useInstrumentCursor();
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawRef = useRef<((force?: boolean) => void) | undefined>(undefined);
@@ -80,13 +66,13 @@ export function Scope({
 
   const [status, setStatus] = useState<AcquisitionStatus>('empty');
   const [perDivision, setPerDivision] = useState<readonly (number | undefined)[]>([]);
-  const [cursor, setCursor] = useState<CursorState>({ x: undefined, pinned: undefined, width: 0 });
   const [reading, setReading] = useState<CursorReading | undefined>(undefined);
 
   const analog = useMemo(
     () => buffer.channels.flatMap((channel, index) => (channel.kind === 'analog' ? [index] : [])),
     [buffer],
   );
+  const triggerChannels = useMemo(() => buffer.channels.map((_, index) => index), [buffer]);
 
   const drawState = useRef({ palette, settings, buffer, cursor, analog, dt });
   drawState.current = { palette, settings, buffer, cursor, analog, dt };
@@ -156,7 +142,7 @@ export function Scope({
         );
         // One stroked path: a filled band where samples outnumber pixels, a line where they
         // do not. A rect per column leaves a row of dots in the second case.
-        context.strokeStyle = state.palette.traces[spec.trace] ?? state.palette.label;
+        context.strokeStyle = traceColour(state.palette, spec.trace);
         context.lineWidth = TRACE_WIDTH;
         context.lineJoin = 'round';
         context.lineCap = 'round';
@@ -185,7 +171,7 @@ export function Scope({
         const spec = state.buffer.channels[trigger.channel];
         if (axis && spec) {
           const y = valueToY(trigger.level, axis, viewport);
-          context.fillStyle = state.palette.traces[spec.trace] ?? state.palette.label;
+          context.fillStyle = traceColour(state.palette, spec.trace);
           context.beginPath();
           context.moveTo(viewport.width, y - 5);
           context.lineTo(viewport.width, y + 5);
@@ -194,24 +180,8 @@ export function Scope({
         }
       }
 
-      const { x, pinned, width } = state.cursor;
-      const scale = width > 0 ? viewport.width / width : 1;
-      context.strokeStyle = state.palette.label;
-      context.lineWidth = 1;
-      if (pinned !== undefined) {
-        context.setLineDash([4, 3]);
-        context.beginPath();
-        context.moveTo(Math.round(pinned * scale) + 0.5, 0);
-        context.lineTo(Math.round(pinned * scale) + 0.5, viewport.height);
-        context.stroke();
-        context.setLineDash([]);
-      }
-      if (x !== undefined) {
-        context.beginPath();
-        context.moveTo(Math.round(x * scale) + 0.5, 0);
-        context.lineTo(Math.round(x * scale) + 0.5, viewport.height);
-        context.stroke();
-      }
+      paintCursors(context, state.cursor, viewport, state.palette.label);
+      const { x, pinned } = cursorPixels(state.cursor, viewport.width);
 
       setStatus((previous) => (previous === frame.status ? previous : frame.status));
       const scales = state.buffer.channels.map(
@@ -233,8 +203,8 @@ export function Scope({
             frame,
             buffer: state.buffer,
             dt: state.dt,
-            x: x * scale,
-            pinnedX: pinned === undefined ? undefined : pinned * scale,
+            x,
+            pinnedX: pinned,
             width: viewport.width,
             channels: state.analog,
           }),
@@ -262,17 +232,6 @@ export function Scope({
   const set = (patch: Readonly<Record<string, string | undefined>>) =>
     binding.onParamsChange(patchParams(binding.params, patch));
 
-  const { trigger } = settings;
-  const triggerSpec = trigger.channel === undefined ? undefined : buffer.channels[trigger.channel];
-  const levelText =
-    binding.params[SCOPE_KEYS.triggerLevel] ??
-    (triggerSpec ? serialiseInUnit(trigger.level, triggerSpec.unit) : '');
-  const levelInvalid =
-    triggerSpec !== undefined &&
-    levelText.trim() !== '' &&
-    !parseQuantity(levelText, { defaultUnit: triggerSpec.unit, expectedUnit: triggerSpec.unit }).ok;
-  const ladderIndex = Math.max(0, settings.ladder.indexOf(settings.timePerDivision));
-
   const midpointFor = (channel: number): string | undefined => {
     const spec = buffer.channels[channel];
     const frame = frameRef.current;
@@ -281,7 +240,6 @@ export function Scope({
     return middle === undefined ? undefined : serialiseInUnit(middle, spec.unit);
   };
 
-  const control = 'rounded-sm border border-line bg-inset px-2 py-1.5 text-sm text-ink';
   const small = 'rounded-sm border border-line px-2 py-1 text-xs text-ink hover:border-signal';
 
   const cursorText = reading
@@ -297,120 +255,14 @@ export function Scope({
 
   return (
     <figure className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-end gap-x-3 gap-y-2 text-xs text-dim">
-        <label className="flex flex-col gap-1">
-          {t('ui.scope.timebase')}
-          <select
-            value={ladderIndex}
-            onChange={(event) =>
-              set({
-                [SCOPE_KEYS.timePerDivision]: serialiseInUnit(
-                  settings.ladder[Number(event.target.value)] ?? settings.timePerDivision,
-                  SECOND,
-                ),
-              })
-            }
-            className={`tnum ${control}`}
-          >
-            {settings.ladder.map((value, index) => (
-              <option key={value} value={index}>
-                {t('ui.scope.perDivision', { value: formatQuantityText(quantity(value, SECOND)) })}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="flex flex-col gap-1">
-          {t('ui.scope.trigger')}
-          <select
-            value={trigger.channel ?? 'off'}
-            onChange={(event) => {
-              const value = event.target.value;
-              if (value === 'off') {
-                set({ [SCOPE_KEYS.triggerChannel]: 'off', [SCOPE_KEYS.triggerLevel]: undefined });
-                return;
-              }
-              set({
-                [SCOPE_KEYS.triggerChannel]: value,
-                [SCOPE_KEYS.triggerLevel]: midpointFor(Number(value)),
-              });
-            }}
-            className={control}
-          >
-            <option value="off">{t('ui.scope.triggerOff')}</option>
-            {buffer.channels.map((channel, index) => (
-              <option key={channel.id} value={index}>
-                {t(channel.labelKey)}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        {triggerSpec && trigger.channel !== undefined && (
-          <>
-            <button
-              type="button"
-              className={`${small} self-end py-1.5`}
-              onClick={() =>
-                set({
-                  [SCOPE_KEYS.triggerSlope]: trigger.slope === 'rising' ? 'falling' : 'rising',
-                })
-              }
-            >
-              {t(`ui.scope.slope.${trigger.slope}`)}
-            </button>
-
-            <div className="flex flex-col gap-1">
-              {/* The unit sits outside the label, so the field's accessible name is "Level"
-                  rather than "Level V". */}
-              <label htmlFor={levelId}>{t('ui.scope.level')}</label>
-              <span className="flex items-center gap-1">
-                <input
-                  id={levelId}
-                  type="text"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  spellCheck={false}
-                  value={levelText}
-                  aria-invalid={levelInvalid}
-                  onChange={(event) => set({ [SCOPE_KEYS.triggerLevel]: event.target.value })}
-                  className={`tnum w-20 ${control} ${levelInvalid ? 'border-danger' : ''}`}
-                />
-                <span className="text-dim">{triggerSpec.unit.symbol}</span>
-              </span>
-            </div>
-
-            <button
-              type="button"
-              className={`${small} self-end py-1.5`}
-              onClick={() => set({ [SCOPE_KEYS.triggerLevel]: midpointFor(trigger.channel ?? 0) })}
-            >
-              {t('ui.scope.levelMiddle')}
-            </button>
-
-            <label className="flex flex-col gap-1">
-              {t('ui.scope.mode')}
-              <select
-                value={trigger.mode}
-                onChange={(event) => set({ [SCOPE_KEYS.triggerMode]: event.target.value })}
-                className={control}
-              >
-                <option value="auto">{t('ui.scope.mode.auto')}</option>
-                <option value="normal">{t('ui.scope.mode.normal')}</option>
-              </select>
-            </label>
-          </>
-        )}
-
-        <span
-          role="status"
-          className={`ml-auto self-end rounded-sm border px-2 py-1 font-mono text-[0.6875rem] uppercase tracking-[0.1em] ${
-            status === 'triggered' ? 'border-signal/60 text-signal' : 'border-line text-dim'
-          }`}
-        >
-          {t(`ui.scope.status.${status}`)}
-        </span>
-      </div>
+      <AcquisitionControls
+        buffer={buffer}
+        settings={settings}
+        binding={binding}
+        status={status}
+        triggerChannels={triggerChannels}
+        midpointFor={midpointFor}
+      />
 
       <canvas
         ref={canvasRef}
@@ -419,45 +271,11 @@ export function Scope({
         aria-label={t('ui.sim.scopeLabel')}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-valuenow={
-          cursor.x === undefined || cursor.width === 0
-            ? 50
-            : Math.round((cursor.x / cursor.width) * 100)
-        }
+        aria-valuenow={valueNow}
         aria-valuetext={cursorText}
         style={{ height }}
         className="w-full touch-none rounded-sm border border-line bg-inset focus-visible:border-signal"
-        onPointerMove={(event) => {
-          const rect = event.currentTarget.getBoundingClientRect();
-          const x = event.clientX - rect.left;
-          setCursor((current) => ({ ...current, x, width: rect.width }));
-        }}
-        onPointerLeave={() => setCursor((current) => ({ ...current, x: undefined }))}
-        onClick={() =>
-          setCursor((current) => ({
-            ...current,
-            pinned: current.pinned === undefined ? current.x : undefined,
-          }))
-        }
-        onKeyDown={(event) => {
-          const width = event.currentTarget.clientWidth;
-          if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            setCursor((current) => ({
-              x: current.x ?? width / 2,
-              pinned: current.pinned === undefined ? (current.x ?? width / 2) : undefined,
-              width,
-            }));
-            return;
-          }
-          if (!CURSOR_KEYS.has(event.key)) return;
-          event.preventDefault();
-          setCursor((current) => ({
-            x: moveCursor(current.x, event.key, event.shiftKey, width),
-            pinned: event.key === 'Escape' ? undefined : current.pinned,
-            width,
-          }));
-        }}
+        {...handlers}
       />
 
       <figcaption className="flex flex-col gap-2 font-mono text-[0.6875rem] text-dim">
@@ -481,7 +299,7 @@ export function Scope({
                 <span
                   aria-hidden="true"
                   className="inline-block h-0.5 w-4"
-                  style={{ background: `var(--color-trace-${spec.trace + 1})` }}
+                  style={{ background: traceCss(spec.trace) }}
                 />
                 {label}
                 <button

@@ -73,7 +73,7 @@ describe('resistor networks', () => {
     expect(screen.getByLabelText('Resistors 1')).toBeDefined();
     expect(screen.getByLabelText('Resistors 2')).toBeDefined();
 
-    fireEvent.click(screen.getByRole('button', { name: /Add resistor/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Add another/ }));
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ Rlist: '100|220|' }));
   });
 

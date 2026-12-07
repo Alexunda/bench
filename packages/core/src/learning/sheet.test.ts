@@ -114,15 +114,22 @@ describe('the sheet as a whole', () => {
       'network',
       'power',
       'ac',
+      'digital',
     ]);
   });
 
   it('filters by course', () => {
-    expect(formulaSheet({ course: '34600' }).relationCount).toBe(ALL_RELATIONS.length);
+    const circuits = formulaSheet({ course: '34600' });
+    const digital = formulaSheet({ course: '02138' });
+
+    expect(circuits.relationCount + digital.relationCount).toBe(ALL_RELATIONS.length);
+    expect(circuits.sections.map((section) => section.category)).not.toContain('digital');
+    expect(digital.sections.map((section) => section.category)).toEqual(['digital']);
+    expect(digital.relationCount).toBe(5);
   });
 
   it('is empty rather than broken for a course with no relations yet', () => {
-    const sheet = formulaSheet({ course: '02138' });
+    const sheet = formulaSheet({ course: '02002' });
 
     expect(sheet.sections).toEqual([]);
     expect(sheet.relationCount).toBe(0);

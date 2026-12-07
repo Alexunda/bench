@@ -23,6 +23,14 @@ export type SimSeconds = number;
 export type TraceIndex = 0 | 1 | 2 | 3;
 
 /**
+ * What a channel draws in: one of the four trace colours, or `reference` — the face's own ink,
+ * for the stimulus every other row is measured against. A counter's clock is that, and with it in
+ * ink a 4-bit counter's four outputs keep the four colours to themselves (ADR 0022: the one shared
+ * type 7b widened, deliberately).
+ */
+export type TraceColour = TraceIndex | 'reference';
+
+/**
  * One signal a model produces.
  *
  * The unit lives here rather than on every sample. That is the whole of the storage
@@ -35,7 +43,7 @@ export interface ChannelSpec {
   readonly labelKey: string;
   /** The unit a sample on this channel is expressed in once it is read out. */
   readonly unit: Unit;
-  readonly trace: TraceIndex;
+  readonly trace: TraceColour;
   /** A logic channel draws as a timing diagram; an analog one draws as a waveform. */
   readonly kind: 'analog' | 'logic';
   /**

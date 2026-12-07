@@ -1,4 +1,11 @@
-import { type SolverFace, type ToolManifest, type ToolVariant, VARIANT_KEY } from './types.js';
+import {
+  type LocalisedText,
+  type SolverFace,
+  type ToolManifest,
+  type ToolPreset,
+  type ToolVariant,
+  VARIANT_KEY,
+} from './types.js';
 
 /**
  * Which relations, rows and example a tool is showing right now.
@@ -65,4 +72,22 @@ export function switchVariant(
     values[id] = typed !== undefined && typed.trim() !== '' ? typed : example;
   }
   return values;
+}
+
+/**
+ * Presets in rows: one per group, in the order each group first appears, and one unlabelled row
+ * for presets that have none — which is every preset a tool had before groups existed.
+ */
+export function presetGroups(presets: readonly ToolPreset[]): readonly {
+  readonly group: LocalisedText | undefined;
+  readonly presets: readonly ToolPreset[];
+}[] {
+  const rows: { group: LocalisedText | undefined; presets: ToolPreset[] }[] = [];
+  for (const preset of presets) {
+    const key = preset.group?.en;
+    const row = rows.find((candidate) => candidate.group?.en === key);
+    if (row) row.presets.push(preset);
+    else rows.push({ group: preset.group, presets: [preset] });
+  }
+  return rows;
 }

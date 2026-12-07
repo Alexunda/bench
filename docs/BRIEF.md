@@ -257,7 +257,8 @@ Five things the phase settled, recorded because the spec above did not anticipat
   exception for per-step simulator arithmetic and the E-series pair search, each pinned to its
   relation by a test. ADR 0019 lists them exhaustively.
 - **02138 has no relations until Phase 7.** Its formula sheet and practice mode are honestly
-  empty rather than absent, and the per-course filter works on the tools it does have.
+  empty rather than absent, and the per-course filter works on the tools it does have. *(7b gave
+  it five.)*
 
 Phase 7 inherits the obligation: a new relation declares statements, steps, a practice spec
 and a note, or `registry.test.ts` fails.
@@ -296,7 +297,7 @@ Two Phase 5 dependencies to honour here: the PWM demo computes an RC corner freq
 **The phase is split in two, AC first, each its own session and commit.**
 
 - **7a — AC and the rest of 34600** (done, ADR 0021): reactance, RC/RL transients, RC/RL filters with a Bode plot, RMS/peak/average, Thévenin/Norton, star–delta, the 555, the zener regulator, and the PWM migration.
-- **7b — digital (02138)**: number bases, the gate playground, truth table / expression / K-map, the flip-flop and counter simulator, the fan-out checker, and the 02138 relations.
+- **7b — digital (02138)** (done, ADR 0022): number bases, the gate playground, truth table / expression / K-map, the flip-flop and counter simulator, the fan-out checker, and the 02138 relations.
 
 What 7a settled, recorded because the spec above did not anticipate it:
 
@@ -304,6 +305,18 @@ What 7a settled, recorded because the spec above did not anticipate it:
 - **A tool may have variants**: switchable relation sets on one page (four filters, two transients, four waveforms, two Thévenin networks, two 555 modes), with the active one in the URL. **And a picture**: a Bode plot, a charging curve, a schematic, drawn from the solve and from `sweep`, never from a second copy of a formula.
 - **Gain in decibels stays off the formula sheet.** The sheet prints |H| and φ; the plot and the readout convert through `decibel/` (ADR 0012).
 - **A result no circuit can have is now flagged on every tool** — a negative resistor, a duty cycle a 555 cannot make, a time a curve never reaches.
+
+What 7b settled:
+
+- **Discrete values are not quantities.** A word, a Boolean function and a flip-flop's next state have types of their own, in core's `digital/` module: plain functions with a parser that returns a result and a formatter in core, like everything else there. Architecture rule 4 is about physical quantities (ADR 0022).
+- **Five 02138 relations**, and they are the parts of digital logic that are quantities: noise margins, DC fan-out, the critical path's delay, a synchronous circuit's shortest clock period, and a ripple counter's settling time. A noise margin is signed, because a negative one is a real pair of parts that fails, not a circuit that cannot exist.
+- **One unit was added, `COUNT`**, printed whole and exact: a fan-out of 4000 is not "4.00 k".
+- **The flip-flop and counter simulator is one model with six circuits**, events rather than integration, and its SR latch simulated gate by gate so the forbidden row's race can be seen. The ripple counter's settling time comes from the timing relation and a test pins the two together.
+- **A clock is drawn in the face's ink, not a trace colour** — Alexander's choice, because a counter and its clock are five rows and there are four trace colours, and the clock is the stimulus every row is measured against. `ChannelSpec.trace` widened to admit `'reference'`: the one shared type 7b changed, deliberately, and the one exception to "done when" above (ADR 0022).
+- **The logic analyser can stand alone**, carrying its own timebase, trigger and cursors, because a simulator whose channels are all logic has no scope to borrow them from.
+- **A timing calculator was added** beside the five planned tools, so the simulator has a calculator to link to, as every simulator must.
+- **Logic-family figures are cited worst cases** from TI datasheets: 74HC, 74HCT, 74LS and LVCMOS 3.3 V. The course's lab uses 4000-series CMOS, which is a follow-up.
+- **Boolean laws stay off the formula sheet**; they are not relations.
 
 > **Kickoff:** Phase 7 from `docs/BRIEF.md`. Before implementing, tell me which of these do not fit the existing `Relation` model and why.
 >

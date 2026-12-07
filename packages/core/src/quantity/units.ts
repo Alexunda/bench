@@ -102,6 +102,19 @@ export const DEGREE = defineUnit('degree', '°', DIMENSIONLESS, {
 });
 
 /**
+ * A count: of gate inputs one output can drive, of flip-flops in a counter. Dimensionless like
+ * `RATIO`, which stays canonical, so arithmetic never produces a count by accident — a variable
+ * that means "how many" opts in by declaring it (ADR 0022).
+ *
+ * It differs from a ratio in one thing only, which is how it is printed: whole and exact. A
+ * fan-out of 4000 is `4000`, never `4.00 k`, and a counter has four stages, not `4.00`. The
+ * formatter recognises it by id. The symbol is empty, the same as `RATIO`'s, so it is not in
+ * `ALL_UNITS`, whose symbols must be unique for parsing: a field reaches it as its default unit,
+ * the only way a bare number could ever mean one.
+ */
+export const COUNT = defineUnit('count', '', DIMENSIONLESS, { allowsSiPrefix: false });
+
+/**
  * Thermal resistance, as printed on every package datasheet. Not canonical: arithmetic
  * never produces it, because K/W shares its dimension with nothing else worth naming.
  */

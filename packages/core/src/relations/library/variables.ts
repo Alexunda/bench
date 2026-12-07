@@ -3,6 +3,7 @@ import { quantity } from '../../quantity/quantity.js';
 import {
   AMPERE,
   AMPERE_HOUR,
+  COUNT,
   DEGREE,
   DEGREE_CELSIUS,
   FARAD,
@@ -624,4 +625,126 @@ export const P_ZENER_RATED = defineVariable('PzRated', 'P_{Z(rated)}', WATT, {
     askable: false,
     realistic: choices([0.4, 0.5, 1, 1.3, 5], WATT),
   },
+});
+
+// --- Phase 7b: logic levels, fan-out and timing (02138) ------------------------------------
+/*
+ * Practice draws a logic family's figures, not a uniform range: a gate's levels and currents are
+ * what its datasheet guarantees, and four families' worth of them are real parts a student will
+ * meet. The values are the worst-case limits over −40 to 85 °C (0 to 70 °C for 74LS), and the
+ * tool's presets cite the same datasheets (`logic-families.ts`, ADR 0022).
+ */
+const logicVoltageDomain = {
+  min: quantity(0, VOLT),
+  max: quantity(6, VOLT),
+  sampleScale: 'linear',
+} as const;
+export const V_OH = defineVariable('VOH', 'V_{OH}', VOLT, {
+  domain: { ...logicVoltageDomain, realistic: choices([3.84, 2.5, 2.2], VOLT) },
+});
+export const V_OL = defineVariable('VOL', 'V_{OL}', VOLT, {
+  domain: { ...logicVoltageDomain, realistic: choices([0.33, 0.5, 0.55], VOLT) },
+});
+export const V_IH = defineVariable('VIH', 'V_{IH}', VOLT, {
+  domain: { ...logicVoltageDomain, realistic: choices([3.15, 2], VOLT) },
+});
+export const V_IL = defineVariable('VIL', 'V_{IL}', VOLT, {
+  domain: { ...logicVoltageDomain, realistic: choices([1.35, 0.8], VOLT) },
+});
+/*
+ * A noise margin is signed. A negative one is not a circuit that cannot exist — it is a 74LS
+ * output driving a 74HC input, which is built every day and fails intermittently — so its domain
+ * reaches below zero and the non-physical-result rule leaves it to `noiseMarginRule`.
+ */
+const noiseMarginDomain = {
+  min: quantity(-6, VOLT),
+  max: quantity(6, VOLT),
+  sampleScale: 'linear',
+} as const;
+export const NM_HIGH = defineVariable('NMH', 'NM_H', VOLT, { domain: noiseMarginDomain });
+export const NM_LOW = defineVariable('NML', 'NM_L', VOLT, { domain: noiseMarginDomain });
+
+/* Currents as magnitudes: a datasheet prints I_OH and I_IL negative because they leave the pin. */
+const logicCurrentDomain = {
+  min: quantity(1e-7, AMPERE),
+  max: quantity(0.1, AMPERE),
+  sampleScale: 'log',
+} as const;
+export const I_OH = defineVariable('IOH', 'I_{OH}', AMPERE, {
+  domain: { ...logicCurrentDomain, realistic: choices([4e-3, 0.4e-3, 24e-3], AMPERE) },
+});
+export const I_OL = defineVariable('IOL', 'I_{OL}', AMPERE, {
+  domain: { ...logicCurrentDomain, realistic: choices([4e-3, 8e-3, 24e-3], AMPERE) },
+});
+export const I_IH = defineVariable('IIH', 'I_{IH}', AMPERE, {
+  domain: { ...logicCurrentDomain, realistic: choices([1e-6, 20e-6, 5e-6], AMPERE) },
+});
+export const I_IL = defineVariable('IIL', 'I_{IL}', AMPERE, {
+  domain: { ...logicCurrentDomain, realistic: choices([1e-6, 0.4e-3, 5e-6], AMPERE) },
+});
+/* Zero is a real fan-out: an output too weak to hold even one input at a valid level. */
+const fanOutDomain = {
+  min: quantity(0, COUNT),
+  max: quantity(1e6, COUNT),
+  sampleScale: 'log',
+} as const;
+export const FAN_OUT_HIGH = defineVariable('NH', 'N_H', COUNT, { domain: fanOutDomain });
+export const FAN_OUT_LOW = defineVariable('NL', 'N_L', COUNT, { domain: fanOutDomain });
+export const FAN_OUT = defineVariable('N', 'N', COUNT, { domain: fanOutDomain });
+/** How many inputs the output actually drives, read by `fanOutRule`. Never solved for. */
+export const LOADS = defineVariable('loads', 'n_{loads}', COUNT, {
+  domain: {
+    min: quantity(1, COUNT),
+    max: quantity(1e6, COUNT),
+    askable: false,
+    realistic: choices([1, 4, 10, 20], COUNT),
+  },
+});
+
+/*
+ * Gate and flip-flop delays: one to a few tens of nanoseconds across these families. A clock
+ * period is a few of them, and a ripple counter's settling time a few more.
+ */
+const gateDelayDomain = {
+  min: quantity(1e-10, SECOND),
+  max: quantity(1e-6, SECOND),
+  sampleScale: 'log',
+  realistic: TWO_FIGURES,
+} as const;
+const practiceDelay = { min: quantity(2e-9, SECOND), max: quantity(40e-9, SECOND) } as const;
+export const T_PD_LIST = defineVariable('tpdList', 't', SECOND, {
+  arity: 'list',
+  domain: { ...gateDelayDomain, ...practiceDelay, askable: false },
+});
+export const T_LOGIC = defineVariable('tlogic', 't_{logic}', SECOND, {
+  domain: { ...gateDelayDomain, ...practiceDelay },
+});
+export const T_CLOCK_TO_Q = defineVariable('tcq', 't_{cq}', SECOND, {
+  domain: { ...gateDelayDomain, ...practiceDelay },
+});
+export const T_SETUP = defineVariable('tsu', 't_{su}', SECOND, {
+  domain: { ...gateDelayDomain, ...practiceDelay },
+});
+export const T_PD_STAGE = defineVariable('tpd', 't_{pd}', SECOND, {
+  domain: { ...gateDelayDomain, ...practiceDelay },
+});
+export const STAGES = defineVariable('n', 'n', COUNT, {
+  domain: {
+    min: quantity(1, COUNT),
+    max: quantity(64, COUNT),
+    realistic: choices([2, 3, 4, 8], COUNT),
+  },
+});
+/*
+ * The shortest clock period and the fastest clock, as the timing relations mean them. They are
+ * `T` and `f` — `frequencyPeriod`'s, so `f = 1/T` is said once — with the symbols a timing
+ * diagram uses; a variable's id fixes its dimension and its symbol belongs to the relation.
+ */
+export const T_MIN = defineVariable('T', 'T_{min}', SECOND, {
+  labelKey: 'variable.Tmin',
+  domain: { ...gateDelayDomain, min: quantity(1e-10, SECOND), max: quantity(1e-3, SECOND) },
+});
+export const F_MAX = defineVariable('f', 'f_{max}', HERTZ, {
+  labelKey: 'variable.fmax',
+  domain: { min: quantity(1e3, HERTZ), max: quantity(1e10, HERTZ), sampleScale: 'log' },
 });

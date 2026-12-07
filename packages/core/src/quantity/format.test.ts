@@ -3,7 +3,17 @@ import { describe, expect, it } from 'vitest';
 import { formatQuantity, formatQuantityText } from './format.js';
 import { parseQuantity } from './parse.js';
 import { quantity } from './quantity.js';
-import { AMPERE, DEGREE_CELSIUS, FARAD, HERTZ, OHM, RATIO, type Unit, VOLT } from './units.js';
+import {
+  AMPERE,
+  COUNT,
+  DEGREE_CELSIUS,
+  FARAD,
+  HERTZ,
+  OHM,
+  RATIO,
+  type Unit,
+  VOLT,
+} from './units.js';
 
 interface FormatCase {
   readonly value: number;
@@ -58,6 +68,18 @@ const CASES: readonly FormatCase[] = [
   { value: 1500, unit: RATIO, text: '1500', why: 'a ratio is never "1.50 k"' },
   { value: 25, unit: DEGREE_CELSIUS, text: '25.0 °C', why: '"25.0 m°C" would be nonsense' },
   { value: 0.5, unit: DEGREE_CELSIUS, text: '0.500 °C', why: 'sub-degree stays in degrees' },
+
+  // --- a count is whole and exact (ADR 0022) -----------------------------------------------
+  { value: 4000, unit: COUNT, text: '4000', why: 'a fan-out is 4000 gates, never "4.00 k"' },
+  { value: 4321, unit: COUNT, text: '4321', why: 'every digit of a count is significant' },
+  { value: 4, unit: COUNT, text: '4', why: 'four stages, not "4.00"' },
+  { value: 0, unit: COUNT, text: '0', why: 'zero gates is still a count' },
+  {
+    value: 2.5,
+    unit: COUNT,
+    text: '2.50',
+    why: 'not whole, so not a count: shown, never rounded into one',
+  },
 ];
 
 describe('formatQuantity', () => {

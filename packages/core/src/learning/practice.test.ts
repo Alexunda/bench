@@ -212,8 +212,21 @@ describe('generated problems', () => {
   });
 
   it('has nothing to ask about a course with no relations', () => {
-    expect(practiceRelations({ course: '02138' })).toEqual([]);
-    expect(() => generateProblem({ seed: 1, course: '02138' })).toThrow(RangeError);
+    expect(practiceRelations({ course: '02002' })).toEqual([]);
+    expect(() => generateProblem({ seed: 1, course: '02002' })).toThrow(RangeError);
+  });
+
+  it('asks 02138 about its own relations and nothing else', () => {
+    const digital = new Set(practiceRelations({ course: '02138' }).map((relation) => relation.id));
+    expect(digital.size).toBe(5);
+    for (const seed of SEEDS) {
+      const problem = generateProblem({ seed, course: '02138' });
+      for (const id of problem.relationIds) {
+        // `f = 1/T` is 34600's, and a timing problem that asks for the fastest clock passes
+        // through it — the one relation two courses share.
+        if (id !== 'periodic.frequency') expect(digital.has(id), id).toBe(true);
+      }
+    }
   });
 });
 

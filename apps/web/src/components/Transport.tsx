@@ -1,4 +1,4 @@
-import { formatQuantityText, quantity, RATIO } from '@bench/core';
+import { formatQuantityText, quantity, RATIO, SECOND } from '@bench/core';
 
 import { useLocale } from '../i18n/locale.js';
 import type { SimulationHandle } from '../sim/useSimulation.js';
@@ -15,12 +15,26 @@ import type { SimulationHandle } from '../sim/useSimulation.js';
  * frames — and this says so, because a silently slow simulator misleads about time.
  */
 
-const SPEEDS = [0.001, 0.01, 0.1, 1, 10, 100] as const;
+const SPEEDS: readonly number[] = [0.001, 0.01, 0.1, 1, 10, 100];
+
+/**
+ * Below a thousandth, a multiplier stops reading as a speed — "0.000001×" — and the honest label
+ * is how much simulated time passes in a wall second: a counter clocked at megahertz is watched
+ * at a microsecond a second.
+ */
+const SLOWEST_MULTIPLIER = 0.001;
 
 /** One step at a time is too fine to see; a division's worth is a useful nudge. */
 const STEP_BURST = 200;
 
-export function Transport({ simulation }: { readonly simulation: SimulationHandle }) {
+export function Transport({
+  simulation,
+  speeds = SPEEDS,
+}: {
+  readonly simulation: SimulationHandle;
+  /** The choices, for a model whose physics lives far from real time. */
+  readonly speeds?: readonly number[];
+}) {
   const { t } = useLocale();
   const { playing, setPlaying, speed, setSpeed, stepBy, reset, reducedMotion, effectiveSpeed } =
     simulation;
@@ -58,9 +72,13 @@ export function Transport({ simulation }: { readonly simulation: SimulationHandl
           onChange={(event) => setSpeed(Number(event.target.value))}
           className="tnum rounded-sm border border-line bg-inset px-2 py-1.5 text-sm text-ink"
         >
-          {SPEEDS.map((value) => (
+          {speeds.map((value) => (
             <option key={value} value={value}>
-              {value}×
+              {value >= SLOWEST_MULTIPLIER
+                ? `${value}×`
+                : t('ui.sim.perSecond', {
+                    time: formatQuantityText(quantity(value, SECOND), { significantFigures: 1 }),
+                  })}
             </option>
           ))}
         </select>

@@ -192,6 +192,32 @@ Phase 7 added pictures under the readouts. They follow the same rules as the res
   because on a square wave all three coincide.
 - **ANSI zigzag resistors**, matching the ANSI gate symbols the digital tools use.
 
+## Digital faces
+
+Phase 7b added the 02138 tools. They follow the same split between chrome and data.
+
+- **Gate symbols are ANSI**, matching the zigzag resistors: a flat-backed AND, a curved OR, XOR's
+  second back curve and a generous inversion bubble, because the bubble is the whole difference
+  between AND and NAND. The symbol is chrome, in `ink`; the level on each wire is a value, written
+  on it in `signal`.
+- **A K-map's groups are data**, one term each, so they are drawn in the trace colours, inset from
+  one another so overlapping groups stay distinct and dashed past the fourth. Every group is also
+  listed by its term beside the map, so a colour is never the only way to tell two apart.
+- **The level diagram** puts a driver's guaranteed output bands beside a receiver's thresholds on
+  one voltage axis, hatches the band where the receiver promises nothing in `line`, and draws each
+  noise margin in `signal` when there is one and in `danger` when there is not — warm means a
+  limit, as everywhere else.
+- **A logic level is a bit, not a number to format.** A cursor over the logic analyser reads `1`
+  or `0`, never `1.00`.
+- **The logic analyser can carry its own controls**: the timebase and trigger strip and the two
+  cursors, the same components the scope uses, for a simulator with no analog channel.
+- **The clock is drawn in ink.** A counter and its clock are five rows, and there are four trace
+  colours. The clock is the reference every edge is measured from — chrome in the sense the
+  trigger line is chrome — so it takes `ink` and the data keeps the four colours: Q0–Q3 on a
+  counter, the inputs then Q and Q̄ on a flip-flop, with Q and Q̄ the same two colours in every
+  circuit. A channel says `trace: 'reference'` to be drawn this way (ADR 0022). The rows are
+  labelled in text as well, as every trace is.
+
 ## Motion and access
 
 - The **only** motion in the calculators is a 150 ms fade on the live rule when a derived value

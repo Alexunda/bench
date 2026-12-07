@@ -155,7 +155,7 @@ export const da: Dictionary = {
     'Belastningen er kun {ratio}× den nederste modstand, så den ubelastede formel er misvisende her: udtaget ligger reelt {errorPercent}% fra den.',
 
   // --- Fase 4 ---------------------------------------------------------------------------
-  'ui.addItem': 'Tilføj modstand',
+  'ui.addItem': 'Tilføj en til',
   'ui.removeItem': 'Fjern',
 
   'ui.colourCode.bands': 'Ringe',
@@ -981,4 +981,319 @@ export const da: Dictionary = {
   'ui.sim.rmsLink': 'Top, RMS og middelværdi for denne sinus',
   'ui.sim.rmsLinkNote':
     'Multimeterets true RMS bør vise det samme som beregneren, bortset fra offset og støj.',
+
+  // --- 7b-core ---
+  'relation.logic.noiseMargin.name': 'Støjmarginer',
+  'relation.logic.noiseMargin.note':
+    'Brug databladenes worst case-grænser: V_OH og V_OL som garanteret ved belastningsstrømmen, V_IH og V_IL over hele temperaturområdet. En negativ margin betyder, at modtageren ikke er garanteret at læse driverens niveau rigtigt.',
+  'relation.logic.noiseMargin.explain.NMH':
+    'Hvor langt driverens laveste garanterede høje niveau ligger over den laveste spænding, modtageren lover at læse som høj.',
+  'relation.logic.noiseMargin.explain.NML':
+    'Hvor langt driverens højeste garanterede lave niveau ligger under den højeste spænding, modtageren lover at læse som lav.',
+  'relation.logic.noiseMargin.explain.VOH':
+    'Det laveste høje udgangsniveau, der stadig giver denne margin.',
+  'relation.logic.noiseMargin.explain.VIH':
+    'Den højeste indgangstærskel, driveren stadig kan klare med denne margin.',
+  'relation.logic.noiseMargin.explain.VIL':
+    'Den laveste lav-tærskel, driveren stadig kan klare med denne margin.',
+  'relation.logic.noiseMargin.explain.VOL':
+    'Det højeste lave udgangsniveau, der stadig giver denne margin.',
+  'relation.logic.noiseMargin.step.VOH.1': 'Læg indgangstærsklen til på begge sider.',
+  'relation.logic.noiseMargin.step.VIH.1':
+    'Flyt tærsklen over på den ene side og marginen over på den anden.',
+  'relation.logic.noiseMargin.step.VIL.1': 'Læg det lave udgangsniveau til på begge sider.',
+  'relation.logic.noiseMargin.step.VOL.1':
+    'Flyt udgangsniveauet over på den ene side og marginen over på den anden.',
+
+  'relation.logic.fanOut.name': 'Fan-out (udgangsbelastning)',
+  'relation.logic.fanOut.note':
+    'Kun DC-fan-out, ud fra databladenes worst case-strømme regnet som størrelser. CMOS-indgange trækker næsten ingenting, så deres DC-fan-out når op i tusindvis; i praksis gør hver indgangs kapacitet flankerne langsommere længe før.',
+  'relation.logic.fanOut.explain.NH':
+    'Hvor mange indgange udgangen kan holde høje: dens strøm i højt niveau delt ud efter, hvad hver indgang trækker, rundet ned.',
+  'relation.logic.fanOut.explain.NL':
+    'Hvor mange indgange udgangen kan holde lave: den strøm, den kan optage, delt ud efter, hvad hver indgang sender tilbage, rundet ned.',
+  'relation.logic.fanOut.explain.N':
+    'Udgangen driver så mange indgange, som dens svageste side tillader.',
+  'relation.logic.fanOut.explain.IIH':
+    'Det meste, hver indgang må trække i højt niveau, hvis udgangen skal drive så mange.',
+  'relation.logic.fanOut.explain.IOH':
+    'Den mindste strøm i højt niveau, der kan forsyne så mange indgange.',
+  'relation.logic.fanOut.explain.IIL':
+    'Det meste, hver indgang må sende tilbage i lavt niveau, hvis udgangen skal drive så mange.',
+  'relation.logic.fanOut.explain.IOL':
+    'Den mindste strøm i lavt niveau, der kan optage så mange indgange.',
+  'relation.logic.fanOut.step.IIH.1':
+    'Se bort fra afrundingen – den runder kun ned, så resultatet er en grænse – og løs for indgangsstrømmen.',
+  'relation.logic.fanOut.step.IOH.1':
+    'Se bort fra afrundingen, så resultatet bliver en grænse, og gang begge sider med indgangsstrømmen.',
+  'relation.logic.fanOut.step.IIL.1':
+    'Se bort fra afrundingen – den runder kun ned, så resultatet er en grænse – og løs for indgangsstrømmen.',
+  'relation.logic.fanOut.step.IOL.1':
+    'Se bort fra afrundingen, så resultatet bliver en grænse, og gang begge sider med indgangsstrømmen.',
+
+  'relation.timing.criticalPath.name': 'Forsinkelse gennem den kritiske sti',
+  'relation.timing.criticalPath.note':
+    'Læg forsinkelserne for gatene langs én vej fra en indgang til en udgang sammen. Den kritiske sti er den langsomste vej: at finde den er arbejdet, og summen er kredsløbets udbredelsesforsinkelse.',
+  'relation.timing.criticalPath.explain':
+    'Et signal passerer gatene én efter én, så deres forsinkelser lægges sammen.',
+
+  'relation.timing.synchronous.name': 'Clockperiode for et synkront kredsløb',
+  'relation.timing.synchronous.note':
+    'Fra register til register: en ny værdi forlader flip-floppene t_cq efter flanken, passerer logikken og skal nå de næste flip-flops t_su før den følgende flanke. Holdetid og clock-skew er ikke med.',
+  'relation.timing.synchronous.explain.T':
+    'Den korteste periode: ud af flip-floppen, gennem den langsomste logik og stabil inden setup-vinduet.',
+  'relation.timing.synchronous.explain.tlogic':
+    'Hvor meget logikforsinkelse der er plads til i denne clockperiode.',
+  'relation.timing.synchronous.explain.tsu':
+    'Den længste setup-tid, den næste flip-flop må kræve ved denne periode.',
+  'relation.timing.synchronous.explain.tcq':
+    'Den langsomste forsinkelse fra clock til udgang, en flip-flop må have ved denne periode.',
+  'relation.timing.synchronous.step.tlogic.1':
+    'Træk forsinkelsen fra clock til udgang og setup-tiden fra på begge sider.',
+  'relation.timing.synchronous.step.tsu.1':
+    'Træk forsinkelsen fra clock til udgang og logikforsinkelsen fra på begge sider.',
+  'relation.timing.synchronous.step.tcq.1':
+    'Træk logikforsinkelsen og setup-tiden fra på begge sider.',
+
+  'relation.timing.ripple.name': 'Indsvingningstid for en ripple-tæller',
+  'relation.timing.ripple.note':
+    'Hvert trin clockes af det forrige, så udgangene viser først tællingen n·t_pd efter clockflanken. Tælleren tæller videre ved en hurtigere clock; det, der fejler, er alt, der aflæser den.',
+  'relation.timing.ripple.explain.T':
+    'Menten til den øverste bit passerer hvert trin efter tur, med én forsinkelse hver.',
+  'relation.timing.ripple.explain.tpd':
+    'Det langsomste et trin må være, for at tællingen når at falde på plads inden for perioden.',
+  'relation.timing.ripple.explain.n':
+    'Det største antal trin, hvis ripple når at falde på plads inden for perioden.',
+  'relation.timing.ripple.step.tpd.1': 'Divider med antallet af trin på begge sider.',
+  'relation.timing.ripple.step.n.1': 'Divider med trinforsinkelsen på begge sider.',
+  'relation.timing.ripple.step.n.2':
+    'Et trin, der ikke når at falde på plads, kan ikke tilføjes, så rund ned.',
+
+  'variable.VOH': 'Udgang høj (min.)',
+  'variable.VOL': 'Udgang lav (maks.)',
+  'variable.VIH': 'Indgangstærskel høj (min.)',
+  'variable.VIL': 'Indgangstærskel lav (maks.)',
+  'variable.NMH': 'Støjmargin, højt niveau',
+  'variable.NML': 'Støjmargin, lavt niveau',
+  'variable.IOH': 'Udgangsstrøm, højt niveau',
+  'variable.IOL': 'Udgangsstrøm, lavt niveau',
+  'variable.IIH': 'Indgangsstrøm, højt niveau',
+  'variable.IIL': 'Indgangsstrøm, lavt niveau',
+  'variable.NH': 'Fan-out, højt niveau',
+  'variable.NL': 'Fan-out, lavt niveau',
+  'variable.N': 'Fan-out',
+  'variable.loads': 'Drevne indgange',
+  'variable.tpdList': 'Gateforsinkelser langs stien',
+  'variable.tlogic': 'Logikforsinkelse',
+  'variable.tcq': 'Clock til udgang',
+  'variable.tsu': 'Setup-tid',
+  'variable.tpd': 'Trinforsinkelse',
+  'variable.n': 'Trin',
+  'variable.Tmin': 'Korteste clockperiode',
+  'variable.fmax': 'Hurtigste clock',
+
+  'warning.noiseMargin.high':
+    'Ingen støjmargin i højt niveau ({margin}): driveren garanterer kun {output}, under de {input}, modtageren skal have for at læse høj. Det kan virke på bordet og fejle et andet sted.',
+  'warning.noiseMargin.low':
+    'Ingen støjmargin i lavt niveau ({margin}): driverens lave niveau kan nå op på {output}, over de {input}, modtageren læser som lav.',
+  'warning.fanOut.exceeded':
+    '{loads} indgange på en udgang, der kan holde {N}: niveauet synker ned i området, hvor intet er garanteret.',
+
+  'digital.word.error.empty': 'Skriv en værdi.',
+  'digital.word.error.invalidDigit': '“{digit}” er ikke et ciffer i grundtal {radix}.',
+  'digital.word.error.negativeUnsigned':
+    'Et ord uden fortegn kan ikke være negativt – skift til med fortegn.',
+  'digital.word.error.outOfRange': 'Uden for ordet: det rummer {min} til {max}.',
+  'digital.word.error.tooWide': 'Det kræver mere end {bits} bit.',
+
+  'sim.channel.clock': 'CLK',
+  'sim.channel.q0': 'Q0',
+  'sim.channel.q1': 'Q1',
+  'sim.channel.q2': 'Q2',
+  'sim.channel.q3': 'Q3',
+  'sim.channel.q': 'Q',
+  'sim.channel.qBar': 'Q̄',
+  'sim.channel.inputS': 'S',
+  'sim.channel.inputR': 'R',
+  'sim.channel.inputD': 'D',
+  'sim.channel.inputT': 'T',
+  'sim.channel.inputJ': 'J',
+  'sim.channel.inputK': 'K',
+  'ui.sim.perSecond': '{time}/s',
+
+  // --- 7b-expr ---
+  'digital.expression.error.empty': 'Skriv et udtryk, fx AB + C’.',
+  'digital.expression.error.unexpectedCharacter': '“{character}” hører ikke til i et udtryk.',
+  'digital.expression.error.unexpectedEnd': 'Udtrykket stopper, før det er færdigt.',
+  'digital.expression.error.unbalancedParenthesis': 'Denne “{character}” mangler sin makker.',
+  'digital.expression.error.missingOperand': 'En operator her mangler noget på den ene side.',
+  'digital.expression.error.tooManyVariables':
+    'Højst {max} variabler: der stopper Karnaugh-diagrammet.',
+
+  // --- 7b-bases ---
+  'ui.bases.word': 'Ordet',
+  'ui.bases.width': 'Bredde',
+  'ui.bases.bits': '{bits} bit',
+  'ui.bases.reading': 'Læs bittene som',
+  'ui.bases.signed': 'Med fortegn',
+  'ui.bases.unsigned': 'Uden fortegn',
+  'ui.bases.radix.2': 'Binært',
+  'ui.bases.radix.8': 'Oktalt',
+  'ui.bases.radix.10': 'Decimalt',
+  'ui.bases.radix.16': 'Hexadecimalt',
+  'ui.bases.bitsLabel': 'Bittene, mest betydende først. Tryk på et for at vende det.',
+  'ui.bases.bit': 'Bit {index}: {value}',
+  'ui.bases.signBit': 'fortegn',
+  'ui.bases.as.unsigned': 'Uden fortegn',
+  'ui.bases.as.signed': 'Med fortegn (to’s komplement)',
+  'ui.bases.signedNote':
+    'Læst med fortegn tæller den øverste bit −2^{bits} i stedet for +2^{bits}. Alle andre bit tæller det samme – det er hele to’s komplement.',
+  'ui.bases.unsignedNote':
+    'Læst uden fortegn tæller hver bit +2 i sin positions potens, den øverste +2^{bits}.',
+  'ui.bases.resize': 'Fortegnsudvidelse og afkortning',
+  'ui.bases.resizeTo': 'Til en bredde på',
+  'ui.bases.signExtended':
+    'Fortegnsudvidet: den øverste bit kopieres ind i alle nye bit, så {from} forbliver {to}.',
+  'ui.bases.zeroExtended': 'Udvidet med nuller: de nye bit er 0, så {from} forbliver {to}.',
+  'ui.bases.sameWidth': 'Samme bredde: intet ændrer sig.',
+  'ui.bases.truncatedKept':
+    'Afkortet: de øverste bit fjernes, og her var de kun kopier af fortegnet, så {from} overlever.',
+  'ui.bases.truncatedLost': 'Afkortet: når de øverste bit fjernes, bliver {from} til {to}.',
+  'ui.bases.arithmetic': 'Regning og flag',
+  'ui.bases.operation': 'Operation',
+  'ui.bases.op.add': 'A + B',
+  'ui.bases.op.subtract': 'A − B',
+  'ui.bases.op.negate': '−A',
+  'ui.bases.base': 'Grundtal for B',
+  'ui.bases.flag.N': 'Negativ: resultatets øverste bit.',
+  'ui.bases.flag.Z': 'Nul: alle resultatets bit er 0.',
+  'ui.bases.flag.C': 'Mente (carry): der kom et 1-tal ud af den øverste bit.',
+  'ui.bases.flag.Cborrow':
+    'Mente ud af A + inverteret B + 1. Her betyder 1 intet lån – ARM-konventionen; x86 vender den om.',
+  'ui.bases.flag.V': 'Overløb: to tal med samme fortegn gav et resultat med det modsatte fortegn.',
+  'ui.bases.verdict.signedRight':
+    'Læst med fortegn er resultatet rigtigt: V er 0. Menten betyder intet for en læsning med fortegn.',
+  'ui.bases.verdict.signedWrong':
+    'Læst med fortegn er resultatet forkert: V er 1, det rigtige svar kan ikke være i ordet.',
+  'ui.bases.verdict.unsignedRight':
+    'Læst uden fortegn er resultatet rigtigt: intet gik ud som mente eller lån.',
+  'ui.bases.verdict.unsignedWrong':
+    'Læst uden fortegn er resultatet forkert: det er løbet rundt, hvilket menteflaget siger.',
+
+  // --- 7b-gates ---
+  'ui.gates.kind': 'Gate',
+  'ui.gates.kind.buffer': 'BUF',
+  'ui.gates.kind.not': 'NOT',
+  'ui.gates.kind.and': 'AND',
+  'ui.gates.kind.nand': 'NAND',
+  'ui.gates.kind.or': 'OR',
+  'ui.gates.kind.nor': 'NOR',
+  'ui.gates.kind.xor': 'XOR',
+  'ui.gates.kind.xnor': 'XNOR',
+  'ui.gates.inputs': 'Indgange',
+  'ui.gates.levels': 'Indgangsniveauer – tryk på et for at ændre det',
+  'ui.gates.input': 'Indgang {name}, nu {level}',
+  'ui.gates.symbolLabel': 'ANSI-symbolet for en {gate}-gate, udgang {output}',
+  'ui.gates.expression': 'Som udtryk',
+  'ui.gates.parity':
+    'Med mere end to indgange er XOR ulige paritet: 1, når et ulige antal indgange er 1. XNOR er det omvendte.',
+  'ui.gates.link': 'Åbn den som sandhedstabel og Karnaugh-diagram',
+  'ui.gates.linkNote': 'Det samme udtryk, klar til at bygge videre på og reducere.',
+  'ui.gates.table': 'Sandhedstabel',
+  'ui.gates.tableCaption':
+    'Alle kombinationer af indgangene og udgangen for hver; den aktuelle række er markeret.',
+  'ui.gates.about.buffer':
+    'En buffer sender indgangen uændret videre. Den er der for sin strøm, ikke sin logik.',
+  'ui.gates.about.not':
+    'En inverter: udgangen er det modsatte niveau. Boblen alene betyder “inverteret”.',
+  'ui.gates.about.and': 'AND er 1, kun når alle indgange er 1.',
+  'ui.gates.about.nand':
+    'NAND er AND med inverteret udgang: 0, kun når alle indgange er 1. Enhver logisk funktion kan bygges af NAND alene.',
+  'ui.gates.about.or': 'OR er 1, når mindst én indgang er 1.',
+  'ui.gates.about.nor':
+    'NOR er OR inverteret: 1, kun når alle indgange er 0. Ligesom NAND kan den alene bygge alt.',
+  'ui.gates.about.xor':
+    'XOR er 1, når indgangene er forskellige – for to indgange: A eller B, men ikke begge.',
+  'ui.gates.about.xnor': 'XNOR er 1, når indgangene er ens: en lighedsdetektor.',
+
+  // --- 7b-boolean ---
+  'ui.boolean.expression': 'Udtryk',
+  'ui.boolean.syntax':
+    'AND ved at skrive bogstaver sammen eller med ·, OR med +, XOR med ^, NOT med ’ efter eller ! før. Op til fire variabler.',
+  'ui.boolean.fromTable':
+    'Viser tabellens minimale sum af produkter. Skriv her for at erstatte funktionen.',
+  'ui.boolean.minimalSum': 'Minimal sum af produkter (SOP)',
+  'ui.boolean.minimalProduct': 'Minimalt produkt af summer (POS)',
+  'ui.boolean.canonicalSum': 'Kanonisk form, mintermer',
+  'ui.boolean.canonicalProduct': 'Kanonisk form, maxtermer',
+  'ui.boolean.table': 'Sandhedstabel',
+  'ui.boolean.variables': 'Variabler',
+  'ui.boolean.tableCaption': 'Alle funktionens rækker; tryk på en udgang for at ændre den.',
+  'ui.boolean.cell': 'Række {row}, udgang {value}',
+  'ui.boolean.cycleHint':
+    'Tryk på en udgang for at skifte 0 → 1 → x (don’t care). Diagrammet og tabellen er de samme celler.',
+  'ui.boolean.kmap': 'Karnaugh-diagram',
+  'ui.boolean.groups': 'Grupper, der vises',
+  'ui.boolean.cover.sum': 'Grupper af 1-taller (SOP)',
+  'ui.boolean.cover.product': 'Grupper af 0-taller (POS)',
+  'ui.boolean.noGroups.sum': 'Ingen 1-taller at dække: F = 0.',
+  'ui.boolean.noGroups.product': 'Ingen 0-taller at dække: F = 1.',
+  'ui.boolean.coverNote.sum':
+    'Hver gruppe er et rektangel på 1, 2, 4 eller 8 celler, der kan gå rundt om kanterne. Don’t cares må være med i en gruppe, men skal aldrig dækkes.',
+  'ui.boolean.coverNote.product':
+    'Det samme, gjort på 0-tallerne: hver gruppe af 0-taller er ét sumled, med alle literaler inverteret.',
+
+  // --- 7b-fanout ---
+  'ui.fanOut.title': 'Niveauer på ledningen',
+  'ui.fanOut.empty': 'Skriv begge familiers niveauer for at tegne dem side om side.',
+  'ui.fanOut.diagramLabel':
+    'Driverens udgangsniveauer, høj fra {VOH} og lav op til {VOL}, ved siden af modtagerens tærskler, høj fra {VIH} og lav op til {VIL}',
+  'ui.fanOut.output': 'Driverens udgang',
+  'ui.fanOut.input': 'Modtagerens indgang',
+  'ui.fanOut.note':
+    'I det skraverede område lover modtageren ingenting. Hver margin er afstanden mellem et niveau, driveren garanterer, og den tærskel, modtageren kræver; tegnet med rødt er der ingen.',
+
+  // --- 7b-flipflops ---
+  'ui.flipFlops.circuit': 'Kredsløb',
+  'ui.flipFlops.circuit.sr': 'SR-latch',
+  'ui.flipFlops.circuit.d': 'D-flip-flop',
+  'ui.flipFlops.circuit.t': 'T-flip-flop',
+  'ui.flipFlops.circuit.jk': 'JK-flip-flop',
+  'ui.flipFlops.circuit.ripple': 'Ripple-tæller',
+  'ui.flipFlops.circuit.synchronous': 'Synkron tæller',
+  'ui.flipFlops.clock': 'Clockfrekvens',
+  'ui.flipFlops.slotRate': 'Indgangsskift pr. sekund',
+  'ui.flipFlops.stageDelay': 'Forsinkelse fra clock til Q',
+  'ui.flipFlops.gateDelay': 'Forsinkelse i NOR-gaten',
+  'ui.flipFlops.patterns':
+    'Indgange, én bit pr. clockperiode, gentaget. De skifter på den faldende flanke, så de står stille ved den stigende flanke, der læser dem.',
+  'ui.flipFlops.patternsLatch':
+    'Indgange, én bit pr. tidsrum, gentaget. En latch har ingen clock: den svarer på sine indgange, så snart de skifter, én gateforsinkelse ad gangen.',
+  'ui.flipFlops.pattern': 'Mønster for {name}',
+  'ui.flipFlops.race': 'Begge på én gang',
+  'ui.flipFlops.setReset': 'Sæt, og nulstil så',
+  'ui.flipFlops.table': 'Karakteristisk tabel',
+  'ui.flipFlops.next.hold': 'Q (holder)',
+  'ui.flipFlops.next.toggle': 'Q̄ (skifter)',
+  'ui.flipFlops.next.forbidden': 'forbudt',
+  'ui.flipFlops.outputsNow': 'På udgangene nu (Q3…Q0)',
+  'ui.flipFlops.settle': 'indsvingning',
+  'ui.flipFlops.fastest': 'aflæselig',
+  'ui.flipFlops.settledFor': 'Ved denne clock kan tællingen aflæses i {time} af hver periode.',
+  'ui.flipFlops.neverSettles':
+    'Ved denne clock viser udgangene aldrig en færdig tælling: den næste flanke kommer, før menten er nået igennem. Tælleren tæller stadig; intet kan aflæse den.',
+  'ui.flipFlops.zoom': 'Zoom ind på menten til Q3',
+  'ui.flipFlops.link': 'Den samme indsvingningstid i timing-beregneren',
+  'ui.flipFlops.linkNote': 'Fire trin og denne trinforsinkelse: n · t_pd.',
+  'ui.flipFlops.about.sr':
+    'To krydskoblede NOR-gates. S sætter Q på to gateforsinkelser, R nulstiller den. Hold begge høje, og begge udgange går lave; slip dem samtidig, og gatene jagter hinanden – det kapløb, der gør rækken forbudt.',
+  'ui.flipFlops.about.d': 'Q får D’s værdi ved hver stigende clockflanke, én forsinkelse senere.',
+  'ui.flipFlops.about.t':
+    'Q skifter ved hver stigende flanke, mens T er 1, og holder, mens den er 0.',
+  'ui.flipFlops.about.jk':
+    'J sætter, K nulstiller, begge sammen skifter, ingen af dem holder – SR-latchen med den forbudte række taget i brug.',
+  'ui.flipFlops.about.ripple':
+    'Hvert trin clockes af trinnet under det, så menten fra 0111 til 1000 går gennem 0110, 0100 og 0000 først. Zoom ind for at se dem.',
+  'ui.flipFlops.about.synchronous':
+    'Alle trin deler clocken, så alle fire bit skifter samtidig, én forsinkelse efter flanken, uanset hvor mange der er.',
 };

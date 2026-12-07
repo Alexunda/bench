@@ -34,6 +34,11 @@ export interface ToolPreset {
   readonly id: string;
   readonly label: LocalisedText;
   readonly values: Readonly<Record<string, string>>;
+  /**
+   * Presets that fill different fields are separate choices: a gate's driver and its receiver are
+   * two logic families, picked independently. Presets sharing a group sit in one labelled row.
+   */
+  readonly group?: LocalisedText;
 }
 
 /**

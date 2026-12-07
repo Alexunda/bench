@@ -19,7 +19,7 @@ import { NumericField } from '../components/NumericField.js';
 import { Readout, type ReadoutTone } from '../components/Readout.js';
 import { WarningBanner } from '../components/WarningBanner.js';
 import { useLocale } from '../i18n/locale.js';
-import { type ActiveFace, activeFace, exampleFor, switchVariant } from './faces.js';
+import { type ActiveFace, activeFace, exampleFor, presetGroups, switchVariant } from './faces.js';
 import { LIST_SEPARATOR, type ToolManifest, VARIANT_KEY } from './types.js';
 
 /**
@@ -205,20 +205,40 @@ export function ToolPage({
             </div>
           )}
 
-          {face.presets && face.presets.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {face.presets.map((preset) => (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => onParamsChange({ ...params, ...preset.values })}
-                  className="rounded-sm border border-line px-2.5 py-1 text-xs text-dim hover:border-signal hover:text-ink"
-                >
-                  {preset.label[locale]}
-                </button>
-              ))}
-            </div>
-          )}
+          {face.presets &&
+            presetGroups(face.presets).map(({ group, presets }) => (
+              <div
+                key={group?.en ?? ''}
+                role={group ? 'group' : undefined}
+                aria-label={group?.[locale]}
+                className="flex flex-wrap items-center gap-1.5"
+              >
+                {group && (
+                  <span className="mr-1 font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-dim">
+                    {group[locale]}
+                  </span>
+                )}
+                {presets.map((preset) => {
+                  // A preset is "on" while every field it sets still holds its value.
+                  const active = Object.entries(preset.values).every(
+                    ([key, value]) => params[key] === value,
+                  );
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      aria-pressed={group ? active : undefined}
+                      onClick={() => onParamsChange({ ...params, ...preset.values })}
+                      className={`rounded-sm border px-2.5 py-1 text-xs hover:border-signal hover:text-ink ${
+                        group && active ? 'border-signal/60 text-ink' : 'border-line text-dim'
+                      }`}
+                    >
+                      {preset.label[locale]}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
 
           <div className="flex flex-col gap-3">
             {face.variables.map((id) => {

@@ -32,6 +32,7 @@ export {
   CANONICAL_UNITS,
   canonicalUnitFor,
   COULOMB,
+  COUNT,
   DEGREE,
   DEGREE_CELSIUS,
   derivedUnit,
@@ -185,7 +186,9 @@ export {
   batteryDeratingRule,
   conductorDropRule,
   dividerLoadingRule,
+  fanOutRule,
   ledCurrentRule,
+  noiseMarginRule,
   nonPhysicalResultRule,
   resistorDeratingRule,
   zenerPowerRule,
@@ -224,6 +227,9 @@ export {
   waveformPeakToPeak,
 } from './relations/library/waveform.js';
 export { zenerShuntRegulator } from './relations/library/zener.js';
+// Phase 7b
+export { fanOut, noiseMargin } from './relations/library/logic.js';
+export { criticalPath, rippleCounter, synchronousTiming } from './relations/library/timing.js';
 export * as variables from './relations/library/variables.js';
 
 // --- Phase 4: modules that are deliberately not relations --------------------------------
@@ -266,7 +272,7 @@ export {
 
 // --- Phase 5: the simulation kernel ------------------------------------------------------
 
-export type { ChannelSpec, SimModel, SimSeconds, TraceIndex } from './sim/types.js';
+export type { ChannelSpec, SimModel, SimSeconds, TraceColour, TraceIndex } from './sim/types.js';
 export { createRng, type Rng } from './sim/rng.js';
 export { createSignalBuffer, type SignalBuffer, type TraceEnvelope } from './sim/buffer.js';
 export { createEngine, DEFAULT_TRANSPORT, type Engine, type TransportState } from './sim/engine.js';
@@ -374,3 +380,109 @@ export {
   type RcFilterAnalysis,
   SMALL_DC_MOTOR,
 } from './sim/models/pwm.js';
+
+// --- Phase 7b: digital (02138) ------------------------------------------------------------
+// Discrete values are not quantities: a word, a Boolean function and a flip-flop's next state
+// are plain functions over their own types (ADR 0022).
+
+export {
+  type ArithmeticResult,
+  addWords,
+  type Flags,
+  formatWord,
+  type Interpretation,
+  makeWord,
+  MAX_WORD_BITS,
+  MIN_WORD_BITS,
+  negateWord,
+  parseWord,
+  type Radix,
+  type Resized,
+  resizeWord,
+  subtractWords,
+  toggleBit,
+  type Word,
+  wordBits,
+  wordFromValue,
+  type WordParseError,
+  type WordParseErrorCode,
+  type WordParseOptions,
+  type WordParseResult,
+  type WordRange,
+  wordRange,
+  wordValue,
+} from './digital/word.js';
+
+export {
+  type BooleanFunction,
+  booleanFunction,
+  dontCaresOf,
+  evaluateExpression,
+  type Expression,
+  type ExpressionError,
+  type ExpressionErrorCode,
+  expressionLatex,
+  type ExpressionParseResult,
+  expressionText,
+  fromMinterms,
+  MAX_VARIABLES,
+  maxtermsOf,
+  mintermsOf,
+  parseExpression,
+  rowAssignment,
+  truthTableOf,
+  type TruthValue,
+} from './digital/boolean.js';
+
+export {
+  type Implicant,
+  implicantCovers,
+  type Literal,
+  minimalProduct,
+  minimalSum,
+  primeImplicants,
+  productLiterals,
+  productOfSums,
+  sumLiterals,
+  sumOfProducts,
+} from './digital/minimise.js';
+
+export {
+  grayCode,
+  implicantRectangles,
+  type KmapLayout,
+  kmapLayout,
+  type KmapRectangle,
+} from './digital/kmap.js';
+
+export {
+  evaluateGate,
+  GATE_KINDS,
+  gateArity,
+  gateExpression,
+  type GateKind,
+} from './digital/gates.js';
+
+export {
+  type CharacteristicRow,
+  type CharacteristicTable,
+  characteristicTable,
+  type FlipFlopKind,
+  type NextState,
+  nextState,
+  type StorageKind,
+  storageInputs,
+} from './digital/flipflop.js';
+
+export {
+  COUNTER_BITS,
+  type CounterTiming,
+  counterTiming,
+  createSequentialModel,
+  parsePattern,
+  SEQUENTIAL_CIRCUITS,
+  type SequentialCircuit,
+  sequentialInputs,
+  type SequentialOptions,
+  sequentialTimestep,
+} from './sim/models/sequential.js';

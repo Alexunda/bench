@@ -223,8 +223,18 @@ describe('registry lookups', () => {
 
   it('filters by course, which is what drives per-course filtering across the app', () => {
     const circuits = relationsByCourse('34600');
-    expect(circuits.length).toBe(ALL_RELATIONS.length);
-    expect(relationsByCourse('02138')).toEqual([]);
+    const digital = relationsByCourse('02138');
+    // Every relation belongs to exactly one of the two courses Bench serves so far.
+    expect(circuits.length + digital.length).toBe(ALL_RELATIONS.length);
+    expect(digital.map((relation) => relation.id)).toEqual([
+      'logic.noiseMargin',
+      'logic.fanOut',
+      'timing.criticalPath',
+      'timing.synchronous',
+      'timing.ripple',
+    ]);
+    expect(circuits.some((relation) => relation.courses.includes('02138'))).toBe(false);
+    expect(relationsByCourse('02002')).toEqual([]);
   });
 
   it('filters by category', () => {
